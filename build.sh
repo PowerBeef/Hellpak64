@@ -34,5 +34,5 @@ if [ "${1:-}" = "--from-wads" ]; then
 fi
 make -C engine clean
 make -C engine -j"${JOBS:-4}"
-cp engine/F64.z64 Hellpak64-0.19.2.z64
-sha256sum Hellpak64-0.19.2.z64
+cp engine/F64.z64 Hellpak64-0.19.3.z64
+sha256sum Hellpak64-0.19.3.z64

@@ -1,83 +1,174 @@
-# Hellpak 64
+<p align="center">
+  <img src="docs/banner.png" alt="Hellpak 64. A free homebrew shooter for the Nintendo 64. 100 maps, 1 to 4 players, built with Freedoom" width="100%">
+</p>
 
-![Hellpak 64](docs/logo.png)
+<p align="center">
+  <a href="https://github.com/PowerBeef/Hellpak64/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-Hellpak_64-F7B23A?style=for-the-badge&labelColor=5C0604" alt="Download"></a>
+  <img src="https://img.shields.io/badge/PLAYERS-1_to_4-2A2A33?style=for-the-badge&labelColor=5C0604" alt="1 to 4 players">
+  <img src="https://img.shields.io/badge/NEEDS-Expansion_Pak-2A2A33?style=for-the-badge&labelColor=5C0604" alt="Needs an Expansion Pak">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-GPL--2.0-2A2A33?style=for-the-badge&labelColor=5C0604" alt="License: GPL 2.0"></a>
+</p>
 
-An unofficial Nintendo 64 shooter for one to four players, built with [Freedoom](https://freedoom.github.io/) data. Version 0.19.2, an alpha.
+<p align="center">
+  <b>Demons, rockets and split-screen chaos on a console from 1996.</b><br>
+  Two full campaigns and 32 deathmatch arenas on one cartridge, with glowing light,<br>
+  soft shadows and explosions you can see through.
+</p>
 
-| | |
+<p align="center">
+  <img src="docs/gameplay.gif" alt="Rockets over a lava field, plasma in a flooded hall, a candle-lit altar, a four-player match and a cyborg guardian" width="624">
+</p>
+
+<p align="center">
+  <a href="#-play-it-now">Play it</a> ·
+  <a href="#-whats-on-the-cartridge">What's inside</a> ·
+  <a href="#-controls">Controls</a> ·
+  <a href="#-four-players-one-screen">Four players</a> ·
+  <a href="#-how-it-works">How it works</a> ·
+  <a href="#-questions">Questions</a> ·
+  <a href="#-build-it">Build it</a>
+</p>
+
+---
+
+## 🔥 Play it now
+
+1. **Get the game.** Download the `.z64` file from the [latest release](https://github.com/PowerBeef/Hellpak64/releases/latest).
+2. **Get an emulator.** [ares](https://ares-emu.net/) or [Gopher64](https://github.com/gopher64/gopher64), both free. Others are not accurate enough, see [Questions](#-questions).
+3. **Open the file, press Start, and go.** Progress is saved on the cartridge.
+
+**On a real Nintendo 64:** the game is made for the console, with a flash cartridge and an Expansion Pak. So far it has only been tested in accurate emulators. If you try it on hardware, please [tell me how it went](https://github.com/PowerBeef/Hellpak64/issues).
+
+## 💀 What's on the cartridge
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/lava.png" alt="Aiming a rocket launcher at armored guardians on a lava field"><br><b>100 maps.</b> The 36 maps of Phase 1, the 32 of Phase 2 and 32 arenas for deathmatch.</td>
+    <td width="50%"><img src="docs/candles.png" alt="An explosion throws orange light on the floor and walls of a candle-lit room"><br><b>Light that reacts.</b> Shots and explosions color the walls and the floor around them.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/courtyard.png" alt="A courtyard full of monsters under a cloudy sky"><br><b>Big open fights.</b> Courtyards, bases and temples, full of monsters.</td>
+    <td><img src="docs/guardian.png" alt="A cyborg guardian leans over the player, lit by candelabras"><br><b>Hot fire, soft shadows.</b> Flames and plasma glow, and you can see through them.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/crypt.png" alt="Plasma bolts light up a dark crypt"><br><b>Dark places that stay colorful.</b> Smooth light from pixel to pixel, without visible steps.</td>
+    <td><img src="docs/hall.png" alt="Soldiers and beasts attack through a striped industrial hall"><br><b>Quick.</b> Close to 60 pictures per second alone, and about 50 with four players.*</td>
+  </tr>
+</table>
+
+And also: over 100 pieces of music, checkpoints for every campaign, an automap, brightness and safe-area settings for old TVs, and auto run.
+
+<sub>* In ares, set to the timing that was measured on real consoles. See [how fast it runs](docs/PERFORMANCE.md).</sub>
+
+## 🎮 Controls
+
+| Control | In play |
+| :---: | --- |
+| **Stick** | Move and turn |
+| **Z** | Fire |
+| **A** | Open doors, use switches, respawn |
+| **C ◀ ▶** | Strafe |
+| **C ▲ ▼** | Change weapon |
+| **R** | Run or walk |
+| **B** | Hold to strafe with the stick |
+| **L** | Automap |
+| **Start** | Pause, options, save a checkpoint |
+
+## 👥 Four players, one screen
+
+<p align="center">
+  <img src="docs/four-players.png" alt="Four views on one screen in the middle of a firefight" width="624">
+</p>
+
+- **Quick match:** highlight **FreeDM** and press **Start**. For three players, press **C ▲**.
+- **Your rules:** press **A** instead, and choose the arena, 2 to 4 players and the frag limit.
+- **Three players get a bonus.** The free quarter of the screen shows the score, the time and who is in the lead.
+
+Plug the first controller into port 1 and the others in order.
+
+## 🧠 How it works
+
+A Nintendo 64 has three workers. The game keeps all of them busy at the same time:
+
+```mermaid
+flowchart LR
+    A["🎮 Controllers"] --> B
+    B["<b>Main processor</b><br/>monsters, doors,<br/>what you can see"] --> C["<b>RSP</b><br/>shapes of walls and floors,<br/>light, mixing sound"]
+    C --> D["<b>RDP</b><br/>paints the picture:<br/>light, glow, fire"]
+    D --> E["📺 TV"]
+```
+
+- **The game moves 35 times per second, the picture up to 60.** The steps in between are worked out for every picture, so everything moves smoothly.
+- **The graphics chips do most of the drawing.** Programs written for the RSP build every wall and floor and work out the light.
+- **Everything is checked.** Thousands of pictures on all 100 maps have to look exactly the same in two emulators, and the same input always has to lead to the same game.
+
+Want the details? Every version has an [engineering record](CHANGELOG.md#before), with what worked, what didn't, and the numbers.
+
+## ❓ Questions
+
+<details>
+<summary><b>Is this Doom?</b></summary>
+<br>
+
+No. The maps, monsters, art and music come from [Freedoom](https://freedoom.github.io/), a free game made by volunteers. The engine grew out of the Doom source code that id Software released in the 1990s. You need no other game to play.
+</details>
+
+<details>
+<summary><b>Why doesn't it work in my emulator?</b></summary>
+<br>
+
+The game runs its own programs on the N64's graphics chips. Many emulators only imitate what well-known games do with them, including most of those for phones and handhelds. ares and Gopher64 recreate the chips themselves.
+</details>
+
+<details>
+<summary><b>Do I need the Expansion Pak?</b></summary>
+<br>
+
+Yes. The game uses 8 MB of memory. ares and Gopher64 have it switched on by default.
+</details>
+
+<details>
+<summary><b>I played "F64 Nightshift". Can I keep my save?</b></summary>
+<br>
+
+Yes, that was the old name of this game. Emulators usually name the save after the game file, so give a copy of your save the new name.
+</details>
+
+<details>
+<summary><b>I found a bug. What now?</b></summary>
+<br>
+
+Please [open an issue](https://github.com/PowerBeef/Hellpak64/issues). Say which emulator or console you use, which map you were on and what you did. If the game stops, it shows a message on the screen. A photo of that helps a lot.
+</details>
+
+## 🔧 Build it
+
+You need Linux. The script fetches the tools, builds the game and prints its SHA-256, which has to match the one in the release.
+
+```sh
+bash build.sh              # from the prepared data
+bash build.sh --from-wads  # from the original Freedoom files
+bash verify.sh             # checks all files, tests and results
+```
+
+[BUILD.md](BUILD.md) lists what to install, and [tests/README.md](tests/README.md) explains the tests.
+
+| Folder | What's in it |
 | --- | --- |
-| ![The title screen](docs/title.png) | ![A campaign map](docs/campaign.png) |
-| ![Three players on one screen](docs/three-players.png) | ![Four players on one screen](docs/four-players.png) |
+| [`engine/`](engine) | The game itself |
+| [`tests/`](tests) | Tests and their results |
+| [`research/`](research) | Notes and records of every version |
+| [`ares/`](ares), [`gopher64/`](gopher64) | Tools to test in both emulators |
 
-- **100 maps on one cartridge.** The 36 maps of Phase 1, the 32 of Phase 2 and the 32 FreeDM arenas.
-- **One to four players.** The campaigns are for one player. Deathmatch is for two, three or four on one screen.
-- **Made for the real hardware.** It runs in 16-bit color at 320×240 with smooth light, glow, shadows and see-through fire. It needs an Expansion Pak (8 MiB).
-- **Two emulators.** [ares](https://ares-emu.net/) and [Gopher64](https://github.com/gopher64/gopher64) are accurate enough to run it. Others are not supported.
+## 📜 Credits and license
 
-This is an unofficial homebrew project. It is not made, approved or endorsed by the Freedoom project, id Software or Nintendo.
+Hellpak 64 stands on the work of many people:
 
-## Start
+- **[Freedoom](https://freedoom.github.io/)** and its [contributors](licenses/CREDITS.txt) made the maps, monsters, art, sounds and [music](licenses/CREDITS-MUSIC.txt), under the [BSD license](licenses/COPYING.txt).
+- **id Software** released the Doom engine as free software.
+- **[doom-n64](https://github.com/efrenjgb/doom-n64)** is the N64 port of that engine from which this one grew.
+- **[Reality Development Kit](https://github.com/n64brew/realitydevkit)**, formerly libdragon, makes modern N64 development possible.
 
-Open **Hellpak64-0.19.2.z64** in ares, Gopher64 or on a console with an Expansion Pak. Set up a controller in port 1 and assign a separate controller to each additional port in order.
+The engine is free software under the [GNU General Public License 2](LICENSE). [NOTICE.md](NOTICE.md) lists every source. If you pass the game on, pass on these notices and the source code, too.
 
-Saves from 0.8 on work. The first save converts one made before 0.10.1, and those older versions cannot read it afterwards, so keep a copy of the save file if you might go back. Emulators name the save file after the ROM. To go on with a save from *F64 Nightshift*, give a copy of it the new name.
-
-## Play
-
-- **Three players** — Highlight FreeDM and press **C-Up**. The first three players get equal viewports with color strips. The fourth quadrant shows the map, time, scores and lead or tie. If the match waits for a pad, check ports 1 through 3.
-- **Custom match** — Highlight FreeDM and press **A**. Choose a map, use left or right on Players to select 2P, 3P or 4P, and choose a frag limit. Press **Start** to launch.
-- **Campaign** — Choose Phase 1 or Phase 2. Press **Start** to resume your last checkpoint, or to start a new game if you have none. Press **A** for setup. A checkpoint restores the map start and inventory. Each Phase 1 episode keeps its own.
-- **In play** — Move and turn with the stick. Use **Z** to fire, **A** to interact or respawn, C-left and C-right to strafe, C-up and C-down for weapons, **B** for the strafe modifier, **R** to run or walk and **Start** to pause.
-- **Options** — Sound, music, brightness, auto run and safe area, in setup and in the pause menu. They are saved on the cartridge. Use safe area if your TV cuts off the edges.
-
-## Changes in 0.19.2
-
-- **The game has a new name and a title logo of its own.** Up to 0.19 it was called F64 Nightshift.
-- **Tidier menus.** The "Enhanced" labels are gone from the title screen and the menus. There has long been only one graphics mode.
-
-Nothing else changed. The figures below were measured with 0.19, and older documents keep the old name.
-
-## Changes since 0.18
-
-- **Fire you can see through.** Shots, explosions, bullet puffs and the fog of a teleport mix with what is behind them. Their hot parts stay solid and glow.
-- **Shadows and light on the floor.** Monsters, players and items stand on a soft shadow. Shots, torches and lamps throw their color on the floor under them. Neither ever reaches over an edge of the floor.
-- **Shots light the walls.** Rockets, plasma and fireballs color the walls that they fly past, as muzzle flashes already did.
-- **Finer edges with one player.** Walls, floors and sprites have 320 steps across the screen instead of 160. A view with very many walls goes back to 160, to stay fast.
-- **No more grid in dark rooms.** The fine pattern that hides color steps can hardly be seen now, even close up.
-- **What it costs.** With console costs, a picture for four players takes 2% longer, still about 51 per second. One player gets close to 60, as before, but the picture answers the pads after 22 ms instead of 19 in the test route.
-
-The same input leads to the same state after every step as in 0.18. The menus, the map and the status bar look the same.
-
-## Measured
-
-Eight fixed scenes, one game step per picture, mean milliseconds. Lower is better. Both versions play the same 1,152 steps. This is the time from one picture to the next in play. It is drawing and the game step, because the graphics chip works ahead.
-
-| | Console costs 0.18 → 0.19 | ares 0.18 → 0.19 | Gopher64 0.18 → 0.19 |
-| --- | ---: | ---: | ---: |
-| Four players (FreeDM MAP01, 08, 11, 18) | 21.30 → 21.68 | 23.72 → 24.01 | 22.23 → 22.58 |
-| One player (E1M1, E3M9, Phase 2 MAP11, 26) | 9.17 → 9.07 | 10.62 → 10.58 | 9.72 → 9.73 |
-
-"Console costs" is ares with the [memory and graphics timing](tests/console-cost/README.md) that others measured on a console. All three are models. Nothing here was measured on a console. The console test image (built as `F64-test.z64`) shows its timings on screen, on a console too. See the [console test](tests/console/README.md).
-
-Live play with inputs up to four fields early or late. "Costs" means console costs.
-
-| Pictures per second | Costs 0.18 | Costs 0.19 | ares 0.18 | ares 0.19 | Gopher64 0.18 | Gopher64 0.19 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Four players, main | 51.1–51.3 | 51.0–51.2 | 49.2–49.5 | 49.1–49.8 | 50.9–51.2 | 50.9–51.3 |
-| Four players, second | 51.3–51.5 | 51.1–51.4 | 49.5–49.7 | 49.7–50.0 | 51.2–51.3 | 51.3–51.5 |
-| One player, main | 59.4–59.5 | 59.4–59.7 | 59.5–59.7 | 59.5–59.7 | 59.5–59.7 | 59.5–59.5 |
-| One player, door | 59.3–59.7 | 57.6–59.6 | 57.9–59.7 | 54.9–59.6 | 57.4–59.6 | 57.3–59.7 |
-
-The ROM occupies 50,282,496 bytes. Its SHA-256 is `1ef178ee4eb71beba367083983838e333294208faa5ef452c48a393851ada1e2`.
-
-## Build and test
-
-Read [BUILD.md](BUILD.md) for dependencies. Run `bash build.sh` to build from the prepared data or `bash build.sh --from-wads` to regenerate it from the supplied Freedoom archives. `bash verify.sh` checks the archives, host tests and captured results.
-
-See the [release record](research/Release-019.md), [test instructions](tests/README.md), [ares setup](ares/README.md) and [Gopher64 setup](gopher64/README.md). Physical N64 behavior, complete playthroughs and every multiplayer combination remain unverified.
-
-## License
-
-The engine comes from the Linux Doom source and is under the [GNU General Public License version 2](LICENSE). Maps, pictures, sounds and music come from Freedoom and FreeDM 0.13.0 under the [3-clause BSD license](licenses/COPYING.txt), with [credits](licenses/CREDITS.txt) and [music credits](licenses/CREDITS-MUSIC.txt). The fonts use the Open Font License. [NOTICE.md](NOTICE.md) has all sources.
-
-If you pass on the ROM, pass on these notices too, and offer the source code with it.
+<sub>This is an unofficial homebrew project. It is not made, approved or endorsed by the Freedoom project, id Software or Nintendo. The pictures show the real game in ares. An automatic player was placed in lively spots for them.</sub>

@@ -1,4 +1,4 @@
-# Build Hellpak 64 0.19.2
+# Build Hellpak 64 0.19.3
 
 This unofficial N64 homebrew build uses the three supplied Freedoom and FreeDM 0.13.0 WADs. All 36 Phase 1 levels, 32 Phase 2 levels and 32 FreeDM arenas fit in one cartridge image. The cartridge requests an Expansion Pak for 8 MiB of RAM, 128 KiB FlashRAM and four N64 controller ports.
 
@@ -20,7 +20,7 @@ sha256sum -c MANIFEST.sha256
 bash build.sh
 ```
 
-The output is `Hellpak64-0.19.2.z64` in that directory. The script also prints its SHA-256. The default path uses the prepared cartridge bank, generated UI arrays, converted music and baked model. No game data is downloaded. The compiler emits warnings in the upstream C code.
+The output is `Hellpak64-0.19.3.z64` in that directory. The script also prints its SHA-256. The default path uses the prepared cartridge bank, generated UI arrays, converted music and baked model. No game data is downloaded. The compiler emits warnings in the upstream C code.
 
 To play, open the image in ares with the Expansion Pak enabled and an N64 controller assigned to port one. Start resumes the last checkpoint, or starts a new game if there is none. A opens setup. For FreeDM connect each selected local player to a separate controller port. Back up earlier saves before switching builds.
 

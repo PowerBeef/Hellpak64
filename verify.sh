@@ -14,4 +14,4 @@ python3 -B tests/trio/trio10_ares.py tests/trio/quick3 tests/trio/missing3
 python3 -B research/pacing.py
 python3 -B research/results.py
 sha256sum --quiet -c MANIFEST.sha256
-echo 'All 0.19.2 checks passed.'
+echo 'All 0.19.3 checks passed.'

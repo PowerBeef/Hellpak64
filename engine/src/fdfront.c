@@ -534,7 +534,8 @@ static void split(void) {
     // The picture before this one still shows the scores.
     fd_present_join();
     for(int p=0;p<fd_pads;p++)strip(p);
-    if(!respawn_width)write_respawn();
+    // Another match has cleared the canvas.
+    if(!respawn_width || leveltime<3)write_respawn();
     if(fd_pads==3)trio_board();
     displayplayer=0;
     I_FinishUpdate();

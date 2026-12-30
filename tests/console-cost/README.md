@@ -36,7 +36,7 @@ touch ares/ares/n64/n64.cpp && make
 ```sh
 ROM=F64-test.z64 WATCH=gametic.sym PADS=4 SERIAL=1 CAL=1 ./runner F64-test.z64 out 9500 0 2> out/run.log
 python3 tests/console-cost/report.py out/run.log
-CAL=1 python3 range.py Hellpak64-0.19.2.z64 F64.elf live
+CAL=1 python3 range.py Hellpak64-0.19.3.z64 F64.elf live
 python3 tests/ranges/pace.py live
 ```
 
