@@ -1,0 +1,49 @@
+--- a/vendor/doom/linuxdoom-1.10/r_segs.c
++++ b/vendor/doom/linuxdoom-1.10/r_segs.c
+@@ -427,6 +427,20 @@
+ }
+ #endif
+ 
++// Narrow split-screen clips often contain just one or two columns.
++// Keep small copies in the renderer's hot instruction working set. The
++// opening pool and either viewport edge are disjoint arrays of shorts.
++static inline __attribute__((always_inline)) void save_clip(short *restrict dest,
++                                                          const short *restrict src,
++                                                          int width)
++{
++    if (width <= 8) {
++        do { *dest++=*src++; } while (--width);
++    } else {
++        memcpy(dest, src, width*sizeof(*src));
++    }
++}
++
+ void
+ R_StoreWallRange
+ ( int	start,
+@@ -483,7 +497,7 @@
+     {
+ 	ds->scale2 = R_ScaleFromGlobalAngle (viewangle + xtoviewangle[stop]);
+ 	ds->scalestep = rw_scalestep = 
+-	    (ds->scale2 - rw_scale) / (stop-start);
++	    (width == 2) ? ds->scale2 - rw_scale : (ds->scale2 - rw_scale) / (stop-start);
+     }
+     else
+     {
+@@ -783,14 +797,14 @@
+     // Clip tables are indexed by screen x minus the first column.
+     if (save_top)
+     {
+-	memcpy (lastopening, ceilingclip + start, width * sizeof(short));
++	save_clip(lastopening, ceilingclip + start, width);
+ 	ds->sprtopclip = lastopening;
+ 	lastopening += width;
+     }
+ 
+     if (save_bottom)
+     {
+-	memcpy (lastopening, floorclip + start, width * sizeof(short));
++	save_clip(lastopening, floorclip + start, width);
+ 	ds->sprbottomclip = lastopening;
+ 	lastopening += width;
+     }

@@ -1,0 +1,15 @@
+scene,video,activity,first_field,last_field,stereo_frames,peak,full_scale_samples,longest_zero_ms,zero_runs_5ms,zero_ms_5ms
+solo-rdp,Enhanced,stationary,150,360,168500,3573,0,0.021,0,0.0
+solo-rdp,Enhanced,stationary,605,815,168500,4073,0,0.042,0,0.0
+solo-rdp,Enhanced,movement,846,1246,320949,16522,0,0.021,0,0.0
+four-rdp,Enhanced,stationary,380,570,152451,3371,0,0.125,0,0.0
+four-rdp,Enhanced,stationary,804,994,152452,3682,0,0.042,0,0.0
+four-rdp,Enhanced,movement,1010,1410,320952,12656,0,0.021,0,0.0
+door,Enhanced,movement,150,810,529567,13010,0,0.021,0,0.0
+phase2,Enhanced,movement,168,314,117145,15299,0,31.292,3,93.667
+duel,Enhanced,movement,295,565,216643,8858,0,0.312,0,0.0
+trio,Enhanced,movement,390,590,160475,7923,0,0.021,0,0.0
+quad,Enhanced,movement,410,810,320952,14174,0,0.021,0,0.0
+phase2-rdp,Enhanced,movement,500,700,160477,13971,0,30.0,3,89.458
+duel-rdp,Enhanced,movement,380,650,216641,10586,0,0.021,0,0.0
+trio-rdp,Enhanced,movement,580,830,200593,9618,0,0.021,0,0.0

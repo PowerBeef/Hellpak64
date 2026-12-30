@@ -1,0 +1,4 @@
+scene,players,video,activity,first_field,last_field,seconds,views,ticks,fps,ticks_s,min_fps_120vi,low_start,previous_video,previous_fps,change_percent,previous_low,low_change_percent
+four-rdp,4,Enhanced,stationary,380,570,3.17608,442,111,34.7913,34.9487,34.3968,442,Enhanced,34.7913,0.0,34.2733,0.36
+four-rdp,4,Enhanced,stationary,804,994,3.17612,445,111,35.027,34.9482,34.5214,806,Enhanced,34.8695,0.45,34.3968,0.36
+four-rdp,4,Enhanced,movement,1010,1410,6.6865,571,234,21.349,34.9959,13.3353,1045,Enhanced,20.3022,5.16,11.8399,12.63

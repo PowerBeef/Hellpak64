@@ -1,0 +1,253 @@
+--- /dev/null
++++ b/ares/n64/cal/cal.cpp
+@@ -0,0 +1,100 @@
++// Console-calibrated timing for the bench. Costs: dacolera/playtendo docs/pandora_{cpu,rdp}_timing.md (BSD-3-Clause),
++// measured on an NTSC console; full-screen figures agree with Thar0/RDP-Timing-Tests.
++#include <n64/cal/rdp_timing.cpp>
++#include <deque>
++namespace ares::Nintendo64 {
++bool calOn=false;u64 calRsp=0;
++static u64 calBase=0;                       // CPU half-cycles (187.5 MHz) already folded in
++static inline u64 calNow(){return calBase+cpu.Thread::clock;}
++auto calAdvance(u64 clocks)->void{calBase+=clocks;}
++struct CalSeg{u64 end;u8 traffic,banks;};
++static std::deque<CalSeg> segs;             // end times before `shift`
++static std::deque<u64> fulls;
++static u64 shift=0,lastEnd=0,wbFree=0;
++static bool armed=false;
++static playtendo::pandora::RdpTiming timing;
++static u64 cyc[8],prims[8],pix[8],acc[5],pen[5],lossTotal;
++static u32 ciSize=0;static u64 modes=0;
++static u32 scx0,scy0,scx1,scy1;
++// index: 0 none/other bank write-only, 1 other bank read+write, 2 same bank write-only, 3 same bank read+write
++static const u32 penalty[5][4]={{1,3,16,14},{8,10,24,17},{12,11,27,23},{1,5,18,14},{13,13,28,21}};
++static const double lossRate[2]={28./16,18./16};
++static CalSeg* calCurrent(u64 now){
++  while(!segs.empty()&&segs.front().end+shift<=now)segs.pop_front();
++  return segs.empty()?nullptr:&segs.front();
++}
++auto calBusy()->bool{return calCurrent(calNow())!=nullptr;}
++static void calPay(u32 kind,u32 paddr,u32 base){
++  u64 now=calNow();u32 extra=0;
++  if(auto s=calCurrent(now)){
++    if(s->traffic){
++      bool same=s->banks>>(paddr>>20&7)&1,rw=s->traffic==2;
++      extra=penalty[kind][same*2+rw];
++      double l=extra*2*((kind==CalWB||kind==CalUW)?0.5:lossRate[rw]);
++      shift+=(u64)l;lossTotal+=(u64)l;
++    }
++  }
++  acc[kind]++;pen[kind]+=extra;
++  if(calOn)cpu.step((base+extra)*2);
++}
++auto calAccess(u32 kind,u32 paddr)->void{
++  static const u32 base[5]={35,14,45,32,0};
++  if(kind==CalUR||kind==CalUW){
++    u64 now=calNow();
++    if(wbFree>now)cpu.step(wbFree-now);       // the write buffer must drain first
++    if(kind==CalUW){
++      u32 extra=0;now=calNow();
++      if(auto s=calCurrent(now)){if(s->traffic){bool same=s->banks>>(paddr>>20&7)&1;extra=penalty[CalUW][same*2+(s->traffic==2)];shift+=extra;lossTotal+=extra;}}
++      acc[kind]++;pen[kind]+=extra;wbFree=now+(17+extra)*2;return;
++    }
++  }
++  calPay(kind,paddr,base[kind]);
++}
++static void arm(){
++  if(armed||fulls.empty())return;
++  u64 now=calNow(),at=fulls.front()+shift;
++  armed=true;cpu.queueInsert(Queue::DP_Done,at>now?std::min<u64>(at-now,1u<<28)+1:1);
++}
++auto calDone()->void{
++  armed=false;
++  if(fulls.empty())return;
++  if(fulls.front()+shift>calNow()+64)return arm();
++  fulls.pop_front();rdp.syncFull();arm();
++}
++auto calSyncFull()->void{fulls.push_back(lastEnd);arm();}
++auto calCommand(const u32* w,u32 code)->void{
++  static bool count=getenv("CAL")||getenv("CALCOUNT");
++  if(!count)return;
++  u64 d[24];u32 n=code>=8&&code<16?4+((code&4)?8:0)+((code&2)?8:0)+((code&1)?2:0):code==0x24||code==0x25?2:1;
++  for(u32 i=0;i<n;i++)d[i]=(u64)w[i*2]<<32|w[i*2+1];
++  if(code==0x3f)ciSize=d[0]>>51&3;
++  if(code==0x2f)modes=d[0];
++  if(code==0x2d){scx0=d[0]>>44&4095;scy0=d[0]>>32&4095;scx1=d[0]>>12&4095;scy1=d[0]&4095;}
++  u32 c=timing.cost(d,code);
++  bool draw=(code>=8&&code<16)||code==0x24||code==0x25||code==0x36,load=code==0x33||code==0x34||code==0x30;
++  u32 k=ciSize==1?(draw?0:load?1:2):(draw?((modes&0x40)?4:3):load?5:6);
++  static double wallScale=getenv("CALWALL")?atof(getenv("CALWALL")):1;if(k<3)c=(u32)(c*wallScale);
++  cyc[k]+=c;prims[k]++;
++  if(code==0x24||code==0x25||code==0x36){
++    u32 x0=std::max<u32>(d[0]>>12&4095,scx0),y0=std::max<u32>(d[0]&4095,scy0),x1=std::min<u32>(d[0]>>44&4095,scx1),y1=std::min<u32>(d[0]>>32&4095,scy1);
++    if(x1>x0&&y1>y0)pix[k]+=(u64)(x1-x0)*(y1-y0)/16;
++  }
++  if(calOn){
++    u64 now=calNow();
++    if(!calCurrent(now)){shift=0;lastEnd=now+54*3;segs.clear();}
++    lastEnd+=(u64)c*3;
++    u8 t=timing.traffic(),b=timing.banks();
++    if(!segs.empty()&&segs.back().traffic==t&&segs.back().banks==b)segs.back().end=lastEnd;
++    else segs.push_back({lastEnd,t,b});
++  }
++  if(code==0x29){
++    fprintf(stderr,"RDPC");
++    for(auto v:cyc)fprintf(stderr,",%llu",(unsigned long long)v);
++    for(auto v:prims)fprintf(stderr,",%llu",(unsigned long long)v);
++    for(auto v:pix)fprintf(stderr,",%llu",(unsigned long long)v);
++    for(auto v:acc)fprintf(stderr,",%llu",(unsigned long long)v);
++    for(auto v:pen)fprintf(stderr,",%llu",(unsigned long long)v);
++    fprintf(stderr,",%llu,%llu,%llu\n",(unsigned long long)lossTotal,(unsigned long long)calRsp/3,(unsigned long long)calNow()/2);
++  }
++}
++}
+--- a/ares/n64/cpu/cpu.cpp
++++ b/ares/n64/cpu/cpu.cpp
+@@ -72,6 +72,7 @@
+ 
+ auto CPU::synchronize() -> void {
+   auto clocks = Thread::clock;
++  calAdvance(clocks);
+   Thread::clock = 0;
+   jitClockTarget = 0;
+ 
+@@ -101,6 +102,7 @@
+     case Queue::DD_BM_Request:  return dd.bmRequest();
+     case Queue::DD_Motor_Mode:  return dd.motorChange();
+     case Queue::GDB_Poll:      return cpu.gdbPoll();
++    case Queue::DP_Done:       return calDone();
+     }
+   });
+ 
+@@ -167,7 +169,7 @@
+     }
+   }
+ 
+-  if(!profInit){profInit=true;if(getenv("PROF")){recompiler.enabled=false;profStart=strtoul(getenv("PROF_START"),0,16);profStop=strtoul(getenv("PROF_STOP"),0,16);atexit(profDump);if(getenv("PROF_TRACE"))profTrFile=fopen(getenv("PROF_TRACE"),"wb");}}
++  if(!profInit){profInit=true;calOn=getenv("CAL");if(calOn||getenv("CALCOUNT"))recompiler.enabled=false;if(getenv("PROF")){recompiler.enabled=false;profStart=strtoul(getenv("PROF_START"),0,16);profStop=strtoul(getenv("PROF_STOP"),0,16);atexit(profDump);if(getenv("PROF_TRACE"))profTrFile=fopen(getenv("PROF_TRACE"),"wb");}}
+   u32 pc32=u32(ipu.pc);
+   if(pc32==profStart&&!profOn){profOn=true;if(profTrFile&&profPic++%29==16){profTr=profTrFile;profEv(0,7);profLine=~0u;}}else if(pc32==profStop){profOn=false;profTr=nullptr;}
+   if(profTr&&(pc32>>5)!=profLine){profLine=pc32>>5;profEv(pc32&~31u,0);}
+--- a/ares/n64/cpu/cpu.hpp
++++ b/ares/n64/cpu/cpu.hpp
+@@ -199,7 +199,7 @@
+       }
+ 
+       auto fill(u32 paddr, CPU& cpu) -> void {
+-        cpu.step(48 * 2); extern bool profOn;extern u32 profPC;extern u64 profI[];if(profOn&&profPC<0x40000)profI[profPC]+=96;
++        if(calOn)calAccess(CalI,paddr);else cpu.step(48 * 2); extern bool profOn;extern u32 profPC;extern u64 profI[];if(profOn&&profPC<0x40000)profI[profPC]+=96;
+         const u32 tag = paddr & ~0x0000'0fffu;
+         tagKey = tag;
+         setValid(true);
+--- a/ares/n64/cpu/dcache.cpp
++++ b/ares/n64/cpu/dcache.cpp
+@@ -4,7 +4,7 @@
+ }
+ 
+ auto CPU::DataCache::Line::fill(u32 paddr) -> void {
+-  cpu.step(40 * 2); if(profOn&&profPC<0x40000){profD[profPC]+=80;profM[(paddr&0x7fffff)>>2&0x1fffff]+=80;}
++  if(calOn)calAccess(CalD,paddr);else cpu.step(40 * 2); if(profOn&&profPC<0x40000){profD[profPC]+=80;profM[(paddr&0x7fffff)>>2&0x1fffff]+=80;}
+   const u32 tag = paddr & ~0x0000'0fffu;
+   dirty  = 0;
+   tagKey = tag;
+@@ -13,7 +13,7 @@
+ }
+ 
+ auto CPU::DataCache::Line::writeBack() -> void {
+-  cpu.step(40 * 2); if(profOn&&profPC<0x40000)profD[profPC]+=80;
++  if(calOn)calAccess(CalWB,tagKey&~0xfffu);else cpu.step(40 * 2); if(profOn&&profPC<0x40000)profD[profPC]+=80;
+   const u32 tag = tagKey & ~0x0000'0fffu;
+   dirty = 0;
+   cpu.busWriteBurst<DCache>(tag | index, words);
+--- a/ares/n64/cpu/memory.cpp
++++ b/ares/n64/cpu/memory.cpp
+@@ -128,6 +128,7 @@
+ 
+ template<u32 Size>
+ inline auto CPU::busWrite(u32 address, u64 data) -> void {
++  if(calOn&&address<0x800000)calAccess(CalUW,address);
+   bus.write<Size>(address, data, *this, RBusDevice::VR4300_UNCACHED);
+ }
+ 
+@@ -138,6 +139,7 @@
+ 
+ template<u32 Size>
+ inline auto CPU::busRead(u32 address) -> u64 {
++  if(calOn&&address<0x800000)calAccess(CalUR,address);
+   return bus.read<Size>(address, *this, RBusDevice::VR4300_UNCACHED);
+ }
+ 
+--- a/ares/n64/n64.cpp
++++ b/ares/n64/n64.cpp
+@@ -18,6 +18,7 @@
+ #include <n64/rsp/rsp.cpp>
+ #include <n64/rdp/rdp.cpp>
+ #include <n64/aleck64/aleck64.cpp>
++#include <n64/cal/cal.cpp>
+ 
+ //#include <n64/vulkan/parallel-rdp/parallel-rdp/command_ring.cpp>
+ //#include <n64/vulkan/parallel-rdp/parallel-rdp/rdp_device.cpp>
+--- a/ares/n64/n64.hpp
++++ b/ares/n64/n64.hpp
+@@ -90,9 +90,20 @@
+       DD_BM_Request,
+       DD_Motor_Mode,
+       GDB_Poll,
++      DP_Done,
+     };
+   };
+   extern Queue queue;
++  // Console-calibrated memory and RDP timing (CAL=1). Costs measured by dacolera/playtendo and Thar0.
++  extern bool calOn;
++  extern u64 calRsp;
++  enum : u32 { CalD, CalWB, CalI, CalUR, CalUW };
++  auto calAccess(u32 kind,u32 paddr) -> void;
++  auto calBusy() -> bool;
++  auto calCommand(const u32* w,u32 code) -> void;
++  auto calSyncFull() -> void;
++  auto calDone() -> void;
++  auto calAdvance(u64 clocks) -> void;
+ 
+   struct BCD {
+     static auto encode(u8 value) -> u8 { return value / 10 << 4 | value % 10; }
+--- a/ares/n64/rdp/io.cpp
++++ b/ares/n64/rdp/io.cpp
+@@ -27,8 +27,8 @@
+     data.bit( 2) = command.flush;
+     data.bit( 3) = command.startGclk;
+     data.bit( 4) = command.tmemBusy > 0;
+-    data.bit( 5) = command.pipeBusy > 0;
+-    data.bit( 6) = command.bufferBusy > 0;
++    data.bit( 5) = command.pipeBusy > 0 || (calOn&&calBusy());
++    data.bit( 6) = command.bufferBusy > 0 || (calOn&&calBusy());
+     data.bit( 7) = command.ready;
+     data.bit( 8) = 0;  //DMA busy
+     data.bit( 9) = command.endValid;
+--- a/ares/n64/rsp/rsp.cpp
++++ b/ares/n64/rsp/rsp.cpp
+@@ -38,6 +38,7 @@
+       step(128);
+     } else {
+       instruction();
++      calRsp+=Thread::clock-clock;
+     }
+ 
+     dmaStep(Thread::clock - clock);
+--- a/ares/n64/vulkan/vulkan.cpp
++++ b/ares/n64/vulkan/vulkan.cpp
+@@ -121,13 +121,14 @@
+       return true;
+     }
+ 
++    calCommand(buffer+queueOffset*2,code);
+     if(code >= 8) {
+       implementation->processor->enqueue_command(length * 2, buffer + queueOffset * 2);
+     }
+ 
+     if(::RDP::Op(code) == ::RDP::Op::SyncFull) {
+       implementation->processor->wait_for_timeline(implementation->processor->signal_timeline());
+-      rdp.syncFull();
++      if(calOn)calSyncFull();else rdp.syncFull();
+     }
+ 
+     queueOffset += length;

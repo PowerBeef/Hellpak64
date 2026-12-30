@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hellpak 64 0.19 | Benchmarks</title>
+/*style*/
+<style>.wrap{overflow-x:auto}.pauses td+td{white-space:nowrap}.shots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.shots figure{margin:0}.shots img{width:100%;image-rendering:pixelated}#maps{height:190px}#dots{height:260px}td.w{color:#ffa28b!important}select{max-width:100%}#pace td{color:#cbd1d7!important}#pace td.better{color:#74e3ce!important}</style>
+<main><header><div>HELLPAK <span>64</span></div><span>0.19</span></header>
+<h1>Fire you can see through, soft shadows and finer edges</h1>
+<p>Eight fixed scenes play exactly one game step per picture, so both versions do the same work. <b>Console costs</b> is ares with the memory and graphics times that were measured on a real N64. Gopher64 charges for a part of them and plain ares draws graphics in no time. All three are models. Nothing here ran on a console.</p>
+<nav><div class="choice" id="emu"><button data-e="costs" class="on">Console costs</button><button data-e="gopher64">Gopher64</button><button data-e="ares">ares</button></div></nav>
+<div class="kpis" id="kpis" aria-live="polite"></div>
+<section><div class="tag">PICTURES</div><h2>Fire and smoke let the room show through</h2>
+<p>Shots, explosions and teleport fog mix with what is behind them. Their brightest parts stay solid, so they still look hot. Puffs of smoke are thin all over.</p>
+<div class="shots"><figure><img src="@fire-0.18@" alt="Two explosions in a corridor in 0.18. They hide the wall behind them"><figcaption>0.18</figcaption></figure><figure><img src="@fire-0.19@" alt="The same explosions in 0.19. The wall shows through the darker parts of the fire"><figcaption>0.19</figcaption></figure></div>
+<h2>Light and shadow on the floor, and finer edges</h2>
+<p>Shots, torches and lamps light the floor under them, and whatever stands on it throws a soft shadow. With one player, a column is one pixel wide now instead of two, so the steps of slanted edges are half as large. Views with very many walls keep the old width.</p>
+<div class="shots"><figure><img src="@floor-0.18@" alt="A torch and a shot in a dark room in 0.18. The floor under them stays dark"><figcaption>0.18</figcaption></figure><figure><img src="@floor-0.19@" alt="The same room in 0.19. The torch throws orange light on the floor and the shot blue light"><figcaption>0.19</figcaption></figure></div>
+<h2>Dark rooms without a grid</h2>
+<p>A fine pattern rounds colors to the 32 steps that the picture has. Light was mixed in with the same pattern a second time, and the two together looked like a grid. Now they cancel each other out.</p>
+<div class="shots"><figure><img src="@grid-0.18@" alt="A dark room in 0.18, enlarged. A grid of fine dots lies over the walls"><figcaption>0.18</figcaption></figure><figure><img src="@grid-0.19@" alt="The same room in 0.19. The grid is almost gone"><figcaption>0.19</figcaption></figure></div>
+<p class="minor">Captured in ares, enlarged. The fire, the torch, the shot and the monsters were put there for the pictures.</p></section>
+<section><div class="tag">CONTROLS</div><h2>From the pad to the screen</h2>
+<p>The time from the moment the game reads the pads to the moment the picture appears, in live play with console costs. With one player, a few more pictures take long in 0.19, so the game can wait less often before it begins one.</p>
+<div class="wrap pauses"><table><thead><tr><th>Scene</th><th>0.18</th><th>0.19</th></tr></thead><tbody>
+<tr><td>One player</td><td>@LAG1OLD@ ms</td><td class="better">@LAG1@ ms</td></tr>
+<tr><td>Four players</td><td>@LAG4OLD@ ms</td><td class="better">@LAG4@ ms</td></tr>
+</tbody></table></div>
+<p class="minor">Mean of five runs each. The screen itself then needs up to 17 ms to draw the picture from top to bottom.</p></section>
+<section><div class="tag">FIXED REPLAY / MEAN MS PER PICTURE</div><h2>All eight scenes</h2>
+<div class="wrap"><table><thead><tr><th>Scene</th><th>0.18</th><th>0.19</th><th>Change</th><th>0.18 CPU</th><th>0.19 CPU</th></tr></thead><tbody id="scenes"></tbody></table></div>
+<p class="minor">The time from one picture to the next in play. The graphics chip works ahead, so that is drawing plus the game step. CPU is the processor’s own part of drawing.</p></section>
+<section><div class="tag">STEP BY STEP</div><h2>One scene, 144 pictures</h2>
+<select id="scene" aria-label="Scene"></select>
+<div class="legend"><b class="prior">0.18</b><b class="new">0.19</b><span class="meta">ms per picture</span></div>
+<canvas id="chart" role="img" aria-label="Milliseconds for each picture in both versions"></canvas>
+<p class="minor">Players turn on the spot for 32 steps, then move and fire. Console costs leave out the first picture, which includes loading the map.</p></section>
+<section><div class="tag">LIVE PLAY / FIVE RUNS EACH</div><h2>Frames per second, as a range</h2>
+<p>Each dot is one run with every input up to four video fields early or late. A press that lands one field later can change the fight, so a single run proves little.</p>
+<div class="legend"><b class="prior">0.18</b><b class="new">0.19</b><span class="meta">frames per second</span></div>
+<canvas id="dots" role="img" aria-label="Frames per second of five runs per version and route"></canvas>
+<div class="wrap"><table><thead><tr><th>Route</th><th>0.18</th><th>0.19</th></tr></thead><tbody id="live"></tbody></table></div></section>
+<section><div class="tag">MOTION</div><h2>How evenly pictures follow the display</h2>
+<p>The display refreshes 60 times per second. Both versions draw the moments between two game steps and aim each picture at the refresh that will show it. The faster a picture is ready, the fewer refreshes the one before it has to stay.</p>
+<div class="wrap"><table><thead><tr><th>Route</th><th>Version</th><th>1 refresh</th><th>2</th><th>3</th><th>4 or more</th><th>Pictures with movement off by over a third</th></tr></thead><tbody id="pace"></tbody></table></div>
+<p class="minor">Share of pictures by the time they stay on screen. The last column compares how far the game moved with how long the picture was shown.</p></section>
+<section><div class="tag">EVERY MAP / ARES</div><h2>100 maps, the same game</h2>
+<p>Each dot is one map with 48 pictures. After each of the 4,800 steps the game is in the same state as in 0.18. The console test also plays the same 1,152 steps in all versions.</p>
+<div class="legend"><b class="prior">one player</b><b class="new">four players</b><span class="meta">change in ms per picture</span></div>
+<canvas id="maps" role="img" aria-label="Change in milliseconds per picture for each of 100 maps"></canvas></section>
+<footer><span>Fixed input, 1,152 steps per run</span><span>F64-test.z64 repeats this on a console</span></footer></main>
+<script>
+const D=/*data*/;
+const N=['4P · FreeDM MAP01','4P · FreeDM MAP08','4P · FreeDM MAP11','4P · FreeDM MAP18','1P · E1M1','1P · E3M9','1P · Phase 2 MAP11','1P · Phase 2 MAP26'];
+const L={four:'4P main',quad:'4P second',solo:'1P main',door:'1P door'};
+const $=id=>document.getElementById(id);let emu='costs';
+for(const k in D.steps)for(const s of D.steps[k])for(const r of s)r.push(r[1]+r[0]);
+const run=v=>D.steps[v+'-'+emu],tot=r=>r[4],mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const p95=a=>[...a].sort((x,y)=>x-y)[Math.ceil(.95*a.length)-1];
+const pick=(v,s,f)=>s.flatMap(i=>run(v)[i].map(f));
+const pct=(a,b)=>{const c=(b/a-1)*100;return (c>0?'+':c<0?'−':'')+Math.abs(c).toFixed(1)+'%'};
+function area(c){const r=devicePixelRatio||1,b=c.getBoundingClientRect();c.width=b.width*r;c.height=b.height*r;const g=c.getContext('2d');g.scale(r,r);g.clearRect(0,0,b.width,b.height);g.font='12px ui-monospace,monospace';return[g,b.width,b.height]}
+function chart(){const s=+$('scene').value,[g,w,h]=area($('chart')),a=run('0.18')[s].map(tot),b=run('0.19')[s].map(tot),top=Math.ceil(Math.max(...a,...b)/20)*20,l=34,H=h-24,y=v=>8+(H-8)*(1-v/top),x=i=>l+(w-l-6)*i/(a.length-1);
+ g.fillStyle='#9faebb';g.strokeStyle='#2c343e';for(let v=0;v<=top;v+=top>100?40:20){g.beginPath();g.moveTo(l,y(v));g.lineTo(w,y(v));g.stroke();g.fillText(v,4,y(v)+4)}
+ g.fillText('picture 1',l,h-5);g.textAlign='right';g.fillText('144',w-6,h-5);g.textAlign='left';
+ for(const[d,c]of[[a,'#ffbd54'],[b,'#74e3ce']]){g.strokeStyle=c;g.lineWidth=1.8;g.beginPath();d.forEach((v,i)=>i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v)));g.stroke()}}
+function dots(){const[g,w,h]=area($('dots')),k=Object.keys(L),l=86,lo=28,hi=60,x=v=>l+(w-l-14)*(v-lo)/(hi-lo),row=(h-26)/k.length;
+ g.fillStyle='#9faebb';g.strokeStyle='#2c343e';for(let v=lo;v<=hi;v+=8){g.beginPath();g.moveTo(x(v),4);g.lineTo(x(v),h-24);g.stroke();g.textAlign='center';g.fillText(v,x(v),h-6)}g.textAlign='left';
+ k.forEach((s,i)=>{g.fillStyle='#cbd1d7';g.fillText(L[s],2,row*(i+.5)+4);[['0.18','#ffbd54',.32],['0.19','#74e3ce',.68]].forEach(([v,c,o])=>{const f=D.ranges[v+'-'+emu].filter(r=>r.s===s).map(r=>r.fps),yy=row*(i+o);g.strokeStyle=c;g.lineWidth=2;g.beginPath();g.moveTo(x(Math.min(...f)),yy);g.lineTo(x(Math.max(...f)),yy);g.stroke();g.fillStyle=c;for(const q of f){g.beginPath();g.arc(x(q),yy,4,0,7);g.fill()}})})}
+function draw(){const all=[0,1,2,3,4,5,6,7],box=(t,s,f,n)=>{const a=f(pick('0.18',s,tot)),b=f(pick('0.19',s,tot));return`<div><span class="meta">${t}</span><strong class="${b<=a?'better':'worse'}">${pct(a,b)}</strong><small>${a.toFixed(1)} → ${b.toFixed(1)} ms</small></div>`};
+ $('kpis').innerHTML=box('FOUR PLAYERS, MEAN',[0,1,2,3],mean)+box('ONE PLAYER, MEAN',[4,5,6,7],mean)+box('FOUR PLAYERS, P95',[0,1,2,3],p95)+box('ONE PLAYER, P95',[4,5,6,7],p95);
+ $('scenes').innerHTML=all.map(i=>{const a=mean(pick('0.18',[i],tot)),b=mean(pick('0.19',[i],tot));return`<tr><td>${N[i]}</td><td>${a.toFixed(2)}</td><td>${b.toFixed(2)}</td><td class="${b<=a?'better':'w'}">${pct(a,b)}</td><td>${mean(pick('0.18',[i],r=>r[1]-r[2])).toFixed(2)}</td><td>${mean(pick('0.19',[i],r=>r[1]-r[2])).toFixed(2)}</td></tr>`}).join('');
+ $('live').innerHTML=Object.keys(L).map(s=>'<tr><td>'+L[s]+'</td>'+['0.18','0.19'].map(v=>{const f=D.ranges[v+'-'+emu].filter(r=>r.s===s).map(r=>r.fps);return`<td>${Math.min(...f).toFixed(1)} to ${Math.max(...f).toFixed(1)}</td>`}).join('')+'</tr>').join('');chart();dots();
+ $('pace').innerHTML=D.pace.filter(r=>r.bench===emu).sort((a,b)=>a.scene<b.scene?1:a.scene>b.scene?-1:a.version-b.version).map(r=>`<tr><td>${L[r.scene]}</td><td>${r.version}</td>`+[r.held_1,r.held_2,r.held_3,r.held_4].map(v=>`<td>${v}%</td>`).join('')+`<td class="${r.version==='0.19'&&r.uneven_percent<D.pace.find(q=>q.version==='0.18'&&q.bench===emu&&q.scene===r.scene).uneven_percent?'better':''}">${r.uneven_percent}%</td></tr>`).join('')}
+$('scene').innerHTML=N.map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('scene').onchange=chart;
+$('emu').onclick=e=>{if(!e.target.dataset.e)return;emu=e.target.dataset.e;for(const b of $('emu').children)b.classList.toggle('on',b===e.target);draw()};
+function maps(){const[g,w,h]=area($('maps')),lo=-8,hi=12,x=v=>14+(w-28)*(v-lo)/(hi-lo);
+ g.strokeStyle='#2c343e';g.textAlign='center';for(let v=-5;v<=10;v+=5){g.beginPath();g.moveTo(x(v),6);g.lineTo(x(v),h-24);g.stroke();g.fillStyle='#9faebb';g.fillText(v<0?'−'+-v+'%':v?'+'+v+'%':'0',x(v),h-6)}
+ const n={};D.maps.forEach(([p,c])=>{const row=p>1?1:0,b=row+':'+Math.round(c*2.2),k=n[b]=(n[b]||0)+1;g.fillStyle=row?'#74e3ce':'#ffbd54';g.beginPath();g.arc(x(c),(h-24)*(row?.72:.28)+(k%2?-1:1)*Math.floor(k/2)*7,3.2,0,7);g.fill()})}
+addEventListener('resize',()=>{chart();dots();maps()});draw();maps();
+</script></html>

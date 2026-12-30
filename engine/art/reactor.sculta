@@ -1,0 +1,19 @@
+# Amber cell / Sculta 0.5.1 / right-handed Z up. Radius under 1.06.
+# The nested contacts stay flush. Each of the collars, ribs, and caps
+# is a standalone watertight component.
+emitter = revolve([(0,-0.48),(0.37,-0.48),(0.45,-0.36),(0.45,-0.065),(0.45,0.065),(0.45,0.36),(0.37,0.48),(0,0.48)], segs=8) | color(1,0.2,0)
+# Octagonal clasps around the luminous core
+clamp_a = revolve([(0,0.48),(0.60,0.48),(0.66,0.54),(0.66,0.59),(0.66,0.67),(0.66,0.71),(0.56,0.81),(0,0.81)], segs=8) | color(0.27,0.32,0.4)
+clamp_b = revolve([(0,-0.81),(0.56,-0.81),(0.66,-0.71),(0.66,-0.67),(0.66,-0.59),(0.66,-0.54),(0.60,-0.48),(0,-0.48)], segs=8) | color(0.27,0.32,0.4)
+cap_a = cone(0.43,0.32,0.12,segs=8,at=(0,0,0.87)) | color(0.98,0.7,0.22)
+cap_b = cone(0.32,0.43,0.12,segs=8,at=(0,0,-0.87)) | color(0.98,0.7,0.22)
+button_a = cyl(0.22,0.06,segs=8,at=(0,0,0.96)) | color(1,0.2,0)
+button_b = cyl(0.22,0.06,segs=8,at=(0,0,-0.96)) | color(1,0.2,0)
+bracket_a = box(0.14,0.20,0.96,at=(0.54,0,0)) | color(0.27,0.32,0.4)
+bracket_b = box(0.14,0.20,0.96,at=(-0.54,0,0)) | color(0.27,0.32,0.4)
+bracket_c = box(0.20,0.14,0.96,at=(0,0.54,0)) | color(0.27,0.32,0.4)
+bracket_d = box(0.20,0.14,0.96,at=(0,-0.54,0)) | color(0.27,0.32,0.4)
+clip_a = box(0.035,0.068,0.49,at=(0.6275,0,0)) | color(0.98,0.7,0.22)
+clip_b = box(0.035,0.068,0.49,at=(-0.6275,0,0)) | color(0.98,0.7,0.22)
+clip_c = box(0.068,0.035,0.49,at=(0,0.6275,0)) | color(0.98,0.7,0.22)
+clip_d = box(0.068,0.035,0.49,at=(0,-0.6275,0)) | color(0.98,0.7,0.22)

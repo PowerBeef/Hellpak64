@@ -1,0 +1,15 @@
+scene,players,video,activity,first_field,last_field,intervals,multi_fields,p50_ms,p95_ms,maximum_ms,previous_intervals,previous_multi_fields,previous_p50_ms,previous_p95_ms,previous_maximum_ms
+solo-rdp,1,Enhanced,stationary,150,360,122,0,33.417,50.167,66.854,122,0,33.375,50.167,66.917
+solo-rdp,1,Enhanced,stationary,605,815,122,0,33.375,50.167,66.854,122,0,16.75,50.167,66.854
+solo-rdp,1,Enhanced,movement,846,1246,195,0,33.438,50.167,100.292,198,0,33.438,50.167,100.333
+four-rdp,4,Enhanced,stationary,380,570,109,0,33.417,33.479,66.854,109,0,33.417,33.479,50.167
+four-rdp,4,Enhanced,stationary,804,994,109,0,33.417,33.479,66.854,110,0,33.417,33.479,50.167
+four-rdp,4,Enhanced,movement,1010,1410,141,0,50.125,83.604,117.021,142,0,50.104,83.583,100.292
+door,1,Enhanced,movement,150,810,303,0,33.438,66.854,100.292,343,0,33.417,50.167,83.604
+phase2,1,Enhanced,movement,168,314,82,0,33.417,33.479,50.167,82,0,33.417,33.479,66.854
+duel,2,Enhanced,movement,295,565,118,0,33.438,66.854,66.854,117,0,33.438,50.167,83.542
+trio,3,Enhanced,movement,390,590,100,0,33.417,50.167,66.854,101,0,33.438,50.167,66.854
+quad,4,Enhanced,movement,410,810,155,0,33.458,83.542,83.604,153,0,33.458,83.583,100.292
+phase2-rdp,1,Enhanced,movement,500,700,115,0,33.417,33.479,33.479,114,0,33.417,33.479,50.167
+duel-rdp,2,Enhanced,movement,380,650,114,0,33.438,66.812,66.854,114,0,33.438,66.854,66.854
+trio-rdp,3,Enhanced,movement,580,830,131,0,33.438,50.167,66.854,130,0,33.417,50.167,66.875

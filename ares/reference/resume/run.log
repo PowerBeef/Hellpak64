@@ -1,0 +1,30 @@
+game
+  name:     F64 Nightshift
+  title:    F64 Nightshift
+  sha256:   
+  region:   NTSC,PAL,MPAL
+  id:       NED
+  controllers
+    port1
+      rpak
+    port2
+    port3
+    port4
+  board
+    cic: CIC-NUS-7101
+    memory
+      type: ROM
+      size: 0x1568000
+      content: Program
+    memory
+      type: Flash
+      size: 0x20000
+      content: Save
+ares v148 1 pads, 8388608 bytes RDRAM
+[ares] Vulkan Enabled: using paraLLEl-RDP
+Output 640x240 at frame 1
+[WARN]: Stalled compile (compute, 5e969bd158b09fb3): thread 0 - 8602.352 us (mode: sync, success: yes).
+[WARN]: Stalled compile (compute, d4db6236f1bec5e8): thread 0 - 450701.864 us (mode: sync, success: yes).
+[WARN]: Stalled compile (compute, 471d277cbebc0024): thread 0 - 13743.208 us (mode: sync, success: yes).
+[WARN]: Stalled compile (compute, 46d2ccc37214d6e5): thread 0 - 16337.012 us (mode: sync, success: yes).
+Fields 540 outputs 539 audio samples 430888 peak 1850 nonzero 606234

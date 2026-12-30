@@ -1,0 +1,25 @@
+{
+  "log": {
+    "samples": 500,
+    "indexed_mismatch": 0,
+    "video_mismatch": 0,
+    "filter_mismatch": 0
+  },
+  "zone_delta_bytes": {
+    "min": -56,
+    "max": 28,
+    "median": 0.0
+  },
+  "scene": {
+    "samples": 1000,
+    "indexed_mismatch": 0,
+    "video_mismatch": 0,
+    "filter_mismatch": 0
+  },
+  "route": {
+    "samples": 2200,
+    "indexed_mismatch": 0,
+    "video_mismatch": 0,
+    "filter_mismatch": 0
+  }
+}

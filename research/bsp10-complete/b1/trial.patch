@@ -1,0 +1,48 @@
+--- a/vendor/doom/linuxdoom-1.10/r_bsp.c
++++ b/vendor/doom/linuxdoom-1.10/r_bsp.c
+@@ -532,7 +532,7 @@
+ // Returns true
+ //  if some part of the bbox might be visible.
+ //
+-int	checkcoord[12][4] =
++static const unsigned char checkcoord[12][4] =
+ {
+     {3,0,2,1},
+     {3,0,2,0},
+@@ -733,6 +733,11 @@
+     while (count--)
+     {
+         R_AddLine(line, &prev, &last_angle);
++#ifdef FD_RENDER_FAST
++        // Once both sentinels coalesce, no subsequent line in this leaf
++        // can survive clipping. Preserve the complete recording when active.
++        if (newend==solidsegs+1 && !recording) break;
++#endif
+         ++line;
+     }
+ }
+--- a/vendor/doom/linuxdoom-1.10/r_main.c
++++ b/vendor/doom/linuxdoom-1.10/r_main.c
+@@ -98,7 +98,10 @@
+ // maps the visible view angles to screen X coordinates,
+ // flattening the arc to a flat projection plane.
+ // There will be many angles mapped to the same X. 
+-int			viewangletox[FINEANGLES/2];
++// Projected coordinates use two sentinels during setup, -1 and viewwidth+1.
++// Keep all 4096 angular entries in 8 KiB, even for narrow split screens.
++_Static_assert(SCREENWIDTH < 32767, "projection coordinates fit a signed halfword");
++short			viewangletox[FINEANGLES/2];
+ 
+ // The xtoviewangleangle[] table maps a screen pixel
+ // to the lowest viewangle that maps back to x ranges
+--- a/vendor/doom/linuxdoom-1.10/r_state.h
++++ b/vendor/doom/linuxdoom-1.10/r_state.h
+@@ -111,7 +111,7 @@
+ // ?
+ extern angle_t		clipangle;
+ 
+-extern int		viewangletox[FINEANGLES/2];
++extern short		viewangletox[FINEANGLES/2];
+ extern angle_t		xtoviewangle[SCREENWIDTH+1];
+ //extern fixed_t		finetangent[FINEANGLES/2];
+ 

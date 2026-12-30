@@ -1,0 +1,102 @@
+--- a/ares/n64/cpu/cpu.cpp
++++ b/ares/n64/cpu/cpu.cpp
+@@ -4,6 +4,11 @@
+ namespace ares::Nintendo64 {
+ 
+ CPU cpu;
++u64 profT[0x40000],profI[0x40000],profD[0x40000],profN[0x40000],profM[0x200000]; u32 profPC; bool profOn; u32 profLo,profHi;
++static FILE*profTr,*profTrFile;static u32 profLine;static int profPic;
++static inline void profEv(u32 a,u32 t){u32 v=(a&0x7fffff)<<3|t;fwrite_unlocked(&v,4,1,profTr);}
++static void profDump(){if(profTrFile)fclose(profTrFile);FILE*f=fopen(getenv("PROF"),"wb");fwrite(profT,8,0x40000,f);fwrite(profI,8,0x40000,f);fwrite(profD,8,0x40000,f);fwrite(profN,8,0x40000,f);fwrite(profM,8,0x200000,f);fclose(f);}
++static u32 profStart,profStop; static bool profInit;
+ #include "context.cpp"
+ #include "dcache.cpp"
+ #include "tlb.cpp"
+@@ -145,7 +150,7 @@
+   auto access = devirtualize<Read, Word>(ipu.pc);
+   if(!access) return true;
+ 
+-  if(Accuracy::CPU::Recompiler && recompiler.enabled && access.cache) {
++  if(!profStart && Accuracy::CPU::Recompiler && recompiler.enabled && access.cache) {
+     if(vaddrAlignedError<Word>(access.vaddr, false)) return true;
+     auto block = recompiler.block(ipu.pc, access.paddr);
+     if(block) {
+@@ -162,6 +167,11 @@
+     }
+   }
+ 
++  if(!profInit){profInit=true;if(getenv("PROF")){recompiler.enabled=false;profStart=strtoul(getenv("PROF_START"),0,16);profStop=strtoul(getenv("PROF_STOP"),0,16);atexit(profDump);if(getenv("PROF_TRACE"))profTrFile=fopen(getenv("PROF_TRACE"),"wb");}}
++  u32 pc32=u32(ipu.pc);
++  if(pc32==profStart&&!profOn){profOn=true;if(profTrFile&&profPic++%29==16){profTr=profTrFile;profEv(0,7);profLine=~0u;}}else if(pc32==profStop){profOn=false;profTr=nullptr;}
++  if(profTr&&(pc32>>5)!=profLine){profLine=pc32>>5;profEv(pc32&~31u,0);}
++  s64 before=Thread::clock; profPC=(pc32&0x7fffff)>>2;
+   auto data = fetch(access);
+   if (!data) return true;
+   pipeline.begin();
+@@ -169,7 +179,8 @@
+   decoderEXECUTE(*data);
+   instructionEpilogue<0>();
+   pipeline.end();
+-  return true;
++  if(profOn&&profPC<0x40000){profT[profPC]+=Thread::clock-before;profN[profPC]++;}
++  return !profOn||Thread::clock>200;
+ }
+ 
+ auto CPU::instructionPrologue(u64 address, u32 instruction) -> void {
+--- a/ares/n64/cpu/dcache.cpp
++++ b/ares/n64/cpu/dcache.cpp
+@@ -4,7 +4,7 @@
+ }
+ 
+ auto CPU::DataCache::Line::fill(u32 paddr) -> void {
+-  cpu.step(40 * 2);
++  cpu.step(40 * 2); if(profOn&&profPC<0x40000){profD[profPC]+=80;profM[(paddr&0x7fffff)>>2&0x1fffff]+=80;}
+   const u32 tag = paddr & ~0x0000'0fffu;
+   dirty  = 0;
+   tagKey = tag;
+@@ -13,7 +13,7 @@
+ }
+ 
+ auto CPU::DataCache::Line::writeBack() -> void {
+-  cpu.step(40 * 2);
++  cpu.step(40 * 2); if(profOn&&profPC<0x40000)profD[profPC]+=80;
+   const u32 tag = tagKey & ~0x0000'0fffu;
+   dirty = 0;
+   cpu.busWriteBurst<DCache>(tag | index, words);
+@@ -50,6 +50,7 @@
+ 
+ template<u32 Size>
+ auto CPU::DataCache::read(u64 vaddr, u32 paddr) -> u64 {
++  if(profTr)profEv(paddr,1);
+   auto& line = this->line(vaddr);
+   if(!line.hit(paddr)) {
+     if(line.valid() && line.dirty) {
+@@ -79,6 +80,7 @@
+ 
+ template<u32 Size>
+ auto CPU::DataCache::write(u64 vaddr, u32 paddr, u64 data) -> void {
++  if(profTr)profEv(paddr,2);
+   auto& line = this->line(vaddr);
+   if(!line.hit(paddr)) {
+     if(line.valid() && line.dirty) {
+--- a/ares/n64/cpu/cpu.hpp
++++ b/ares/n64/cpu/cpu.hpp
+@@ -199,7 +199,7 @@
+       }
+ 
+       auto fill(u32 paddr, CPU& cpu) -> void {
+-        cpu.step(48 * 2);
++        cpu.step(48 * 2); extern bool profOn;extern u32 profPC;extern u64 profI[];if(profOn&&profPC<0x40000)profI[profPC]+=96;
+         const u32 tag = paddr & ~0x0000'0fffu;
+         tagKey = tag;
+         setValid(true);
+--- a/ares/n64/cpu/interpreter-ipu.cpp
++++ b/ares/n64/cpu/interpreter-ipu.cpp
+@@ -124,6 +124,7 @@
+     debug(unusual, "[CPU] CACHE access to non-cacheable address ", hex(access.vaddr, 8L), " at PC ", hex(PC, 16L));
+   }
+ 
++  if(profTr)switch(operation){case 0x0d:profEv(access.paddr,3);break;case 0x19:profEv(access.paddr,4);break;case 0x01:profEv(access.paddr,5);break;case 0x11:case 0x15:profEv(access.paddr,6);break;}
+   switch(operation) {
+ 
+   case 0x00: {  //icache index invalidate

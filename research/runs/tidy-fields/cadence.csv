@@ -1,0 +1,4 @@
+scene,players,video,activity,first_field,last_field,intervals,multi_fields,p50_ms,p95_ms,maximum_ms,previous_intervals,previous_multi_fields,previous_p50_ms,previous_p95_ms,previous_maximum_ms
+four-rdp,4,Enhanced,stationary,380,570,109,0,33.417,33.479,50.167,109,0,33.417,33.479,66.917
+four-rdp,4,Enhanced,stationary,804,994,110,0,33.417,33.479,50.167,109,0,33.417,33.479,66.854
+four-rdp,4,Enhanced,movement,1010,1410,142,0,50.104,83.583,100.292,134,0,50.125,100.292,117.042

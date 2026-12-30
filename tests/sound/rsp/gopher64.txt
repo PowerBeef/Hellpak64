@@ -1,0 +1,6 @@
+SOUND,6000 tests,0 samples differ,0 outside,2998 moving,off the line RDK 1.06 (25) game 0.43 (1),hash 6cfd3841
+TIME,64 samples,RDK 46 us,game 41 us
+TIME,128 samples,RDK 52 us,game 51 us
+TIME,256 samples,RDK 71 us,game 63 us
+TIME,512 samples,RDK 98 us,game 97 us
+END

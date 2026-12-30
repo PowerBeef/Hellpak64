@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nightshift 0.10 | Frame pacing lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101318;color:#f6f2e6;font-family:system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}main{max-width:970px;margin:auto;padding:26px 22px 48px}header,nav,.pair,.legend,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header,footer,.meta,.tag,button,select,.legend{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.05em}header{padding-bottom:16px;border-bottom:2px solid #f2b34d}.tag,header span{color:#ffbd54}.meta,footer{color:#b6c1c9}h1,h2,h3,p{margin:0}h1{font-size:clamp(38px,6vw,67px);letter-spacing:-.055em;line-height:1.06;margin:27px 0 13px}h2{font-size:clamp(21px,3vw,29px);letter-spacing:-.03em;margin:5px 0 12px}h3{font-size:17px}p{font-size:15px;color:#cbd1d7;line-height:1.56;max-width:80ch}nav{margin:27px 0 20px;flex-wrap:wrap}button,select{appearance:none;background:#262b33;color:#f4f1e8;padding:10px 14px;border:1px solid #47515c;border-radius:5px;cursor:pointer;min-height:43px;font-size:14px}select{background:#262b33 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6'%3E%3Cpath fill='%23ffbd54' d='M0 0h12L6 6z'/%3E%3C/svg%3E") right 14px center no-repeat;padding-right:39px}button:focus-visible,select:focus-visible{outline:3px solid #ffbe55;outline-offset:2px}button.on{color:#21190c;background:#ffbd54;border-color:#ffbd54}section{border-top:1px solid #3b4350;padding:25px 0}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#3a414a;border:1px solid #3a414a;border-radius:7px;overflow:hidden}.kpis div{background:#1c222b;padding:16px}.kpis strong{display:block;font-size:clamp(24px,3.4vw,36px);letter-spacing:-.045em;line-height:1.25}.kpis small{font-size:13px;color:#bcc6cd}.kpis .meta{display:block;font-size:11px;min-height:18px}.better,.new{color:#74e3ce}.worse{color:#ffa28b}.prior{color:#ffbd54}.legend{justify-content:flex-start;flex-wrap:wrap;margin:16px 0 0}.legend b{padding-left:9px;border-left:12px solid currentColor}canvas{display:block;width:100%;height:220px;margin:7px 0 12px}.minor{font-size:13px;line-height:1.52}table{width:100%;border-collapse:collapse;margin:12px 0 15px;font-size:15px}td,th{text-align:right;padding:10px 8px;border-bottom:1px solid #353e48}th{color:#9faebb;font-size:12px}th:first-child,td:first-child{text-align:left;padding-left:0}td:last-child,th:last-child{padding-right:0}td:nth-child(2){color:#ffbd54}td:nth-child(3){color:#74e3ce}.pair{align-items:flex-start;gap:22px}.pair>div{flex:1}.pair figure{width:50%;margin:0}figure img{display:block;width:100%;height:auto;border-radius:5px;border:1px solid #35404d}figcaption{font-size:13px;margin:7px 0;color:#b9c2cd}.choice{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}footer{padding-top:16px;border-top:2px solid #ffbd54;flex-wrap:wrap}p+p{margin-top:12px}#note{min-height:23px}
+@media(max-width:650px){main{padding:19px 15px 28px}.kpis{grid-template-columns:1fr 1fr}.kpis div{padding:12px}.pair{display:block}.pair figure,select{width:100%}header{font-size:11px}.pair button{font-size:12px;padding:9px}th,td{font-size:12px;padding:9px 4px}th{font-size:11px}.legend{font-size:11px;gap:10px}section{padding:20px 0}.meta{font-size:11px}}
+</style>
+<main><header><div><span>F64</span> / NIGHTSHIFT</div><span>0.10 &nbsp; ENHANCED</span></header>
+<h1>Split-screen timing</h1>
+<p>Compare two builds on the same controller schedules in ares v148. Switch routes to check which gains hold up across a second match.</p>
+<nav><label class="tag" for="scene">GAMEPLAY ROUTE</label><select id="scene"><option value="four-rdp">4P · Main route</option><option value="quad">4P · Alternate route</option><option value="trio-rdp">3P · Main route</option><option value="trio">3P · Alternate route</option><option value="duel-rdp">2P · Main route</option><option value="solo-rdp">1P · Campaign</option></select></nav>
+<div class="kpis" id="kpis" aria-live="polite"></div>
+<div class="legend"><b class="prior">0.9</b><b class="new">0.10</b><span class="meta">Time between frame submissions · ms</span></div>
+<canvas id="chart" role="img" aria-label="Frame gaps by field. The table below gives exact results."></canvas>
+<p class="minor" id="note"></p>
+<table><thead><tr><th>Moving gameplay</th><th>0.9</th><th>0.10</th><th>Change</th></tr></thead><tbody id="values"></tbody></table>
+<p class="minor">FPS counts views begun, divided by the number of players and emulated seconds. The low covers the slowest 120 video fields. Frame gaps use complete submissions observed at video field boundaries. One field is about 16.7 ms. Routes can diverge during combat, and tiny timing differences can reflect field sampling.</p>
+<section><div class="tag">FIXED INPUTS / 4P</div><h2>The same fight, step by step</h2>
+<p>All four players turn for 32 steps, then move and fire for 112. The simulation state checks and 9,216,000 indexed pixels match across the entire replay. These times cover the combat segment.</p>
+<table><thead><tr><th>CPU time in ms</th><th>0.9</th><th>0.10</th><th>Change</th></tr></thead><tbody id="controlled"></tbody></table>
+<p class="minor">The combined measurement adds simulation to drawing and waiting on each step before calculating percentiles. It excludes the diagnostic pause, some sound processing and the field scheduler. It measures a different interval from the release frame gaps above.</p></section>
+<section><div class="tag">FOUR CAMERAS / 0.10</div><h2>Where the time went</h2><p>Mean milliseconds for each player's view during the instrumented fight. Walls include traversal of the map's partition tree. Masked surfaces include sprites and weapons. The extra counters add overhead.</p>
+<table><thead><tr><th>View</th><th>Walls</th><th>Planes</th><th>Masked</th><th>All work</th></tr></thead><tbody id="views"></tbody></table>
+<p class="minor" id="loads"></p></section>
+<section class="pair"><div><div class="tag">LOCAL PLAY / 3P</div><h2>Three friends, one screen</h2><p>Connect controllers to ports 1–3. Highlight FreeDM and press C-Up for a quick match. Press A instead to choose a map, select 3P and set the frag limit.</p>
+<p>Each player has a color-coded strip. The fourth quadrant tracks the score, time and lead. If a controller is missing, the game waits for it.</p>
+<div class="choice" id="shots"><button class="on" aria-pressed="true">Match</button><button aria-pressed="false">Launch</button><button aria-pressed="false">Missing P3</button></div></div>
+<figure><img id="pic" width="640" height="480" alt="Three-player match in ares"><figcaption id="caption"></figcaption></figure></section>
+<footer><span>ARES v148 / NTSC / 8 MiB</span><span>EMULATOR MEASUREMENTS</span></footer></main>
+<script>
+const D=/*input*/, el=id=>document.getElementById(id), fmt=(v,n=2)=>Number(v).toFixed(n);
+function style(a,b,polarity){return Math.abs(b-a)<.05?'':(b-a)*polarity>0?'better':'worse'}
+function row(label,a,b,polarity,digits=2){let d=(b-a)/a*100;return '<tr><td>'+label+'</td><td>'+fmt(a,digits)+'</td><td>'+fmt(b,digits)+'</td><td class="'+style(a,b,polarity)+'">'+(d>0.05?'+':'')+fmt(Math.abs(d)<.05?0:d,1)+'%</td></tr>'}
+function update(){
+const scene=el('scene').value,[a,b]=D.pace.filter(o=>o.scene===scene);
+const m=[['AVERAGE FPS','views_fps',1],['LOW FPS','low_fps',1],['P95 GAP · MS','p95_ms',-1],['MAX GAP · MS','max_ms',-1]];
+el('kpis').innerHTML=m.map(([label,k,p])=>'<div><span class="meta">'+label+'</span><strong class="'+style(+a[k],+b[k],p)+'">'+fmt(b[k])+'</strong><small>0.9 &nbsp; '+fmt(a[k])+'</small></div>').join('');
+el('values').innerHTML=[['Average FPS','views_fps',1],['120-field low FPS','low_fps',1],['Median gap · ms','p50_ms',-1],['95th percentile · ms','p95_ms',-1],['Longest gap · ms','max_ms',-1],['Gap std. dev. · ms','spread_ms',-1],['Simulation ticks/s','ticks_per_second',1]].map(([t,k,p])=>row(t,+a[k],+b[k],p)).join('');
+const series=['0.9','0.10'].map(ver=>D.gaps.filter(v=>v.build===ver&&v.scene===scene));
+el('note').textContent='Intervals lasting six or more fields went from '+a.six_or_more+' of '+a.intervals+' to '+b.six_or_more+' of '+b.intervals+'. Lower gaps mean less waiting between frames.';
+const canvas=el('chart'),w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+canvas.width=w*dpr;canvas.height=h*dpr;const c=canvas.getContext('2d');c.scale(dpr,dpr);
+const all=series.flat(),first=Math.min(...all.map(v=>+v.start)),last=Math.max(...all.map(v=>+v.end));
+const x=f=>32+(w-46)*(f-first)/(last-first),y=v=>h-26-(h-39)*v/Math.max(125,Math.ceil(Math.max(...all.map(r=>+r.ms))/25)*25);
+c.font='11px monospace';c.fillStyle='#aebac7';c.textAlign='right';
+for(let v=0;y(v)>0;v+=25){c.fillText(v,26,y(v)+4);c.strokeStyle='#353d47';c.beginPath();c.moveTo(32,y(v));c.lineTo(w-9,y(v));c.stroke()}
+c.textAlign='left';c.fillText('Field '+first,32,h-7);c.textAlign='right';c.fillText(last,w-10,h-7);
+series.forEach((s,i)=>{c.strokeStyle=i?'#74e3ce':'#ffbd54';c.lineWidth=i?1.8:1.4;c.globalAlpha=i?.95:.78;c.beginPath();s.forEach(r=>{c.lineTo(x(+r.start),y(+r.ms));c.lineTo(x(+r.end),y(+r.ms))});c.stroke()})
+}
+el('scene').onchange=update;window.addEventListener('resize',update);update();
+el('controlled').innerHTML=[['Simulation mean','simulation','mean_ms'],['Simulation peak','simulation','max_ms'],['Draw + wait mean','draw_join','mean_ms'],['Draw + wait p95','draw_join','p95_ms'],['Combined p95','sum_timed','p95_ms'],['Combined peak','sum_timed','max_ms']].map(([label,s,k])=>{let [a,b]=D.replay.filter(r=>r.section===s);return row(label,+a[k],+b[k],-1)}).join('');
+let players=D.roster.filter(r=>r.build==='lens10');el('views').innerHTML=players.map(r=>'<tr><td>P'+r.player+'</td>'+['bsp_ms','planes_ms','masked_ms','camera_ms'].map(k=>'<td>'+fmt(r[k])+'</td>').join('')+'</tr>').join('');
+el('loads').textContent='Across 448 views the renderer made '+players.reduce((a,r)=>a+(+r.uploads),0).toLocaleString('en-US')+' wall page uploads and '+players.reduce((a,r)=>a+(+r.flat_loads),0)+' distance-texture page loads. The camera totals include more work than the three listed phases.';
+function photo(i){el('pic').src=D.shots[i];el('pic').alt=el('caption').textContent=['FreeDM with three active players','C-Up shortcut on the FreeDM launcher','Missing controller on port three'][i];[...el('shots').children].forEach((b,j)=>{b.className=i===j?'on':'';b.setAttribute('aria-pressed',i===j?'true':'false')})}
+[...el('shots').children].forEach((b,i)=>b.onclick=()=>photo(i));photo(0)
+</script></html>

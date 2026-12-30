@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.z64
+/engine/build/
+/engine/build-test/
+/engine/build-bench/
+/sdk/rdk*
+/sdk/tc*
+/sdk/env.sh
+/tests/sound/rsp/build/
+/tests/sound/rsp/rsp_fdmix.S
+/ares/runner
+/ares/ares/

@@ -1,0 +1,49 @@
+{
+  "archives": [
+    {
+      "archive": "freedoom1.wad",
+      "bytes": 28795076,
+      "crc32": "5B55E156",
+      "maps": 36,
+      "lumps": 3163
+    },
+    {
+      "archive": "freedoom2.wad",
+      "bytes": 28787748,
+      "crc32": "68A76EB5",
+      "maps": 32,
+      "lumps": 3610
+    },
+    {
+      "archive": "freedm.wad",
+      "bytes": 22218796,
+      "crc32": "E5636B13",
+      "maps": 32,
+      "lumps": 3615
+    }
+  ],
+  "totals": {
+    "raw_other": 57600950,
+    "raw_map": 22025464,
+    "stored_map": 6855664,
+    "unique_map": 21218896,
+    "sight_source": 1641776,
+    "sight_cached": 835208,
+    "sight_triangle": 100,
+    "stored_other": 13173584,
+    "unique_other": 22516900
+  },
+  "packet_modes": {
+    "3": 413,
+    "5": 381,
+    "2": 321,
+    "6": 100,
+    "1": 5012,
+    "0": 242
+  },
+  "unique_objects": 4288,
+  "total_bytes": 20195520,
+  "directory_and_header": 166272,
+  "sha256": "b990491906af1340f74709247ade8bc95300b53295c656afaa7d66956b0ce6fb",
+  "lz4": "1.10.0"
+}

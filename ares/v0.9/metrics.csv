@@ -1,0 +1,15 @@
+scene,players,video,activity,first_field,last_field,seconds,views,ticks,fps,ticks_s,min_fps_120vi,low_start
+solo-rdp,1,Enhanced,stationary,150,360,3.51035,122,122,34.7543,34.7543,34.3975,163
+solo-rdp,1,Enhanced,stationary,605,815,3.51042,123,123,35.0386,35.0386,34.3975,671
+solo-rdp,1,Enhanced,movement,846,1246,6.68644,196,233,29.3131,34.8467,23.4302,848
+four-rdp,4,Enhanced,stationary,380,570,3.17608,442,111,34.7913,34.9487,34.2733,408
+four-rdp,4,Enhanced,stationary,804,994,3.17612,443,111,34.8695,34.9482,34.3968,817
+four-rdp,4,Enhanced,movement,1010,1410,6.68648,543,233,20.3022,34.8464,11.8399,1058
+door,1,Enhanced,movement,150,810,11.03267,342,387,30.9989,35.0776,20.4387,502
+phase2,1,Enhanced,movement,168,314,2.44056,82,86,33.5988,35.2378,32.9013,172
+duel,2,Enhanced,movement,295,565,4.5134,234,158,25.9228,35.0069,20.6886,357
+trio,3,Enhanced,movement,390,590,3.34327,291,117,29.0135,34.9957,24.427,435
+quad,4,Enhanced,movement,410,810,6.68648,584,233,21.8351,34.8464,13.3353,456
+phase2-rdp,1,Enhanced,movement,500,700,3.34325,114,117,34.0986,34.9959,33.3998,547
+duel-rdp,2,Enhanced,movement,380,650,4.5134,226,158,25.0366,35.0069,20.4391,473
+trio-rdp,3,Enhanced,movement,580,830,4.17906,368,146,29.3527,34.9361,24.4272,589

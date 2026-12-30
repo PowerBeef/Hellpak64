@@ -1,0 +1,7 @@
+--- a/Makefile
++++ b/Makefile
+@@ -126,3 +126,4 @@
+ filesystem/cart/flats.fdm: filesystem/cart/games.fdp tools/fdmip.py tools/fdindex.py
+ 	python3 tools/fdmip.py $< $@
+ $(BUILD_DIR)/F64.dfs: filesystem/cart/flats.fdm
++$(BUILD_DIR)/$(DOOM_DIR)/r_plane.o: CFLAGS += -O2 -fno-unroll-loops -fno-store-merging

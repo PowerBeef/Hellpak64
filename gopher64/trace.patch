@@ -1,0 +1,41 @@
+diff --git a/src/device.rs b/src/device.rs
+index 8737011..25d6396 100644
+--- a/src/device.rs
++++ b/src/device.rs
+@@ -45,6 +45,7 @@ pub mod rsp_vu_instructions;
+ pub mod si;
+ pub mod tlb;
+ pub mod unmapped;
++mod trace;
+ pub mod vi;
+ 
+ pub fn run_game(
+@@ -265,6 +266,8 @@ pub struct Device {
+     #[serde(skip)]
+     pub bk2_playback: Option<controller::bk2::Playback>,
+     #[serde(skip)]
++    pub trace: Option<trace::Trace>,
++    #[serde(skip)]
+     pub ui: ui::Ui,
+     pub byte_swap: usize,
+     pub cpu: cpu::Cpu,
+@@ -324,6 +327,7 @@ impl Device {
+         Box::new(Device {
+             netplay: None,
+             bk2_playback: None,
++            trace: trace::open(),
+             ui: if with_ui {
+                 ui::Ui::new()
+             } else {
+diff --git a/src/device/vi.rs b/src/device/vi.rs
+index 593659b..12979fa 100644
+--- a/src/device/vi.rs
++++ b/src/device/vi.rs
+@@ -230,6 +230,7 @@ pub fn update_screen(device: &mut device::Device) {
+ 
+ pub fn field_event(device: &mut device::Device) {
+     let start = device.cpu.next_event_count;
++    device::trace::field(device);
+     if device.vi.regs[VI_V_SYNC_REG] & VI_V_MASK != 0
+         && let Some(playback) = &mut device.bk2_playback
+     {

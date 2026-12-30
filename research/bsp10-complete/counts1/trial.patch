@@ -1,0 +1,72 @@
+--- a/vendor/doom/linuxdoom-1.10/r_bsp.c
++++ b/vendor/doom/linuxdoom-1.10/r_bsp.c
+@@ -1,3 +1,4 @@
++unsigned fd_rdp_testLines,fd_rdp_testTrivial,fd_rdp_testAxis,fd_rdp_testBoxes,fd_rdp_testPoint,fd_rdp_testClosed,fd_rdp_testSegments,fd_rdp_testPoints;
+ // Emacs style mode select   -*- C++ -*- 
+ //-----------------------------------------------------------------------------
+ //
+@@ -329,6 +330,7 @@
+     unsigned tag = eye->stamp | id;
+     angle_entry_t *e=&eye->angle[id & (FD_ANGLE_SLOTS-1)];
+     if(e->tag==tag)return e->angle;
++    fd_rdp_testPoint++;
+     e->tag=tag;
+     return e->angle=R_PointToAngle(v->x,v->y);
+ #else
+@@ -345,6 +347,7 @@
+     unsigned index=(xi>>4)^(yi>>4)^(xi>>1)^(yi>>7)^yi;
+     corner_t *e=&eye->corner[index & (FD_BOX_SLOTS-1)];
+     if(e->stamp==eye->stamp && e->key==key)return e->angle;
++    fd_rdp_testPoints++;
+     e->stamp=eye->stamp;
+     e->key=key;
+     return e->angle=R_PointToAngle(x,y);
+@@ -402,6 +405,7 @@
+ #endif
+ static void R_ClassifyLine(seg_t *line,int x1,int x2)
+ {
++    fd_rdp_testSegments++;
+     // The first and last clip ranges extend to infinity. Never
+     // classify an opening already hidden by one of these ranges.
+     if (x2-1 <= solidsegs[0].last || x1 >= newend[-1].first)
+@@ -464,6 +468,11 @@
+     angle_t		tspan;
+     
+     curline = line;
++    fd_rdp_testLines++;
++    if(line->backsector==frontsector && !line->sidedef->midtexture)fd_rdp_testTrivial++;
++    if(line->axis_light)fd_rdp_testAxis++;
++    if(newend==solidsegs+1)fd_rdp_testClosed++;
++
+ 
+     // OPTIMIZE: quickly reject orthogonal back sides.
+     // Contiguous edges of the same subsector often share a vertex.
+@@ -569,6 +578,7 @@
+     int			sx1;
+     int			sx2;
+     
++    fd_rdp_testBoxes++;
+     // Find the corners of the box
+     // that define the edges from current viewpoint.
+     if (viewx <= (bspcoord[BOXLEFT]*FRACUNIT))
+--- a/vendor/doom/linuxdoom-1.10/r_segs.c
++++ b/vendor/doom/linuxdoom-1.10/r_segs.c
+@@ -1,3 +1,4 @@
++unsigned fd_rdp_testFlat,fd_rdp_testSingle,fd_rdp_testTexture,fd_rdp_testMask,fd_rdp_testRanges,fd_rdp_testOpen,fd_rdp_testSolid,fd_rdp_testSplit,fd_rdp_testShort;
+ // Emacs style mode select   -*- C++ -*- 
+ //-----------------------------------------------------------------------------
+ //
+@@ -223,6 +224,13 @@
+     unsigned tf = topfrac, bf = bottomfrac, ph = pixhigh, pl = pixlow;
+     int x;
+ 
++    unsigned n=stop-rw_x;
++    fd_rdp_testRanges++;
++    if(!single&&!upper&&!lower&&!masked){fd_rdp_testFlat+=n;fd_rdp_testOpen++;}
++    if(single){fd_rdp_testSingle+=n;fd_rdp_testSolid++;}
++    else if(upper||lower){fd_rdp_testTexture+=n;fd_rdp_testSplit++;}
++    if(masked){fd_rdp_testMask+=n;}
++    if(n<=2)fd_rdp_testShort++;
+     // Two-sided lighting and floor-flat transitions only record span
+     // bounds. No texture index, lighting or per-column scale is needed.
+     if (!(single | upper | lower | masked))

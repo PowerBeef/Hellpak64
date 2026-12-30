@@ -1,0 +1,16 @@
+PASS  Phase 1 • pickups, two kills and first doorway
+PASS  Phase 2 • automap on and off, pause and resume
+PASS  FreeDM • 2 players in motion
+PASS  FreeDM • 3 players in motion
+PASS  FreeDM • 4 players in motion
+PASS  FlashRAM • saved and verified first 128-byte page
+PASS  Cold restart • continued MAP01 with 46 rounds
+PASS  4 MiB • gameplay blocked, inspect warning screenshot
+PASS  Missing controller • two-player simulation paused
+NOTE  PAL first output at field 3, 389 outputs for 390 fields. Original startup check (at least 387 outputs) PASS.
+PASS  PAL • boot, move and fire
+PASS  solo-rdp • pause, hardware wall draws, simulation and firing by every player
+PASS  four-rdp • pause, hardware wall draws, simulation and firing by every player
+PASS  duel-rdp • pause, hardware wall draws, simulation and firing by every player
+PASS  trio-rdp • pause, hardware wall draws, simulation and firing by every player
+PASS  Phase 2 • hardware walls, zoom without weapon change, firing and resume

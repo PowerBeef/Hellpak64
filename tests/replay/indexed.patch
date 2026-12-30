@@ -1,0 +1,43 @@
+--- a/runner.cpp
++++ b/runner.cpp
+@@ -106,8 +106,28 @@
+     if(l.hit(p))return l.words[p>>2&3];
+     u32 v;memcpy(&v,N::rdram.ram.data+p,4);return v;
+   }
++  unsigned sent=0;
++  FILE* indexed=nullptr;
+   void logframe(){
+     std::lock_guard guard(lock);
++    if(watch.size()<4||word(watch[0])!=0xfe64acc1u)return;
++    auto tick=word(watch[1]);
++    if(tick==sent)return;
++    if(tick!=++sent)throw std::runtime_error("Missing replay tick");
++    auto src=word(watch[2]),hud=word(watch[3]);
++    if(src<0x80000000||src>0x80800000-64000||hud<0x80000000||hud>0x80800000-7680||
++       ((src|hud)&3))throw std::runtime_error("Bad CI8 buffer address");
++    // Recover the exact indexed source of the four playfields. The score
++    // strips replace the hidden 12 rows at the top of each viewport.
++    uint8_t data[64000];
++    for(unsigned y=0;y<200;++y)for(unsigned x=0;x<320;x+=4){
++      unsigned row=y%100,slot=(y/100)*2+x/160;
++      auto addr=row<12?hud+slot*1920+row*160+x%160:src+y*320+x;
++      auto v=word(addr);
++      for(int k=0;k<4;k++)data[y*320+x+k]=uint8_t(v>>(24-8*k));
++    }
++    if(!indexed)indexed=fopen((dir+"/indexed.ci8").c_str(),"wb");
++    if(!indexed||fwrite(data,1,sizeof data,indexed)!=sizeof data)throw std::runtime_error("Image write");
+     fprintf(csv,"%d,%d,%08x,%lld",field,videos.load(),crc,(long long)samples);
+     for(auto a:watch)fprintf(csv,",%d",int(word(a)));
+     fputc('\n',csv); if(field%20==0)fflush(csv);
+@@ -151,8 +171,10 @@
+     root->run();
+     if(!N::vulkan.implementation)return 4;
+     if(!N::vi.active()){if(++inactive>1000)return 5;continue;}
+-    f.field++;f.logframe();
++    f.field++;f.logframe();if(f.sent==144)break;
+   }
++  if(f.indexed)fclose(f.indexed);
++  if(f.sent!=144)return 9;
+   root->save();
+   if(!save.empty()){
+     auto file=f.game->read("save.flash");

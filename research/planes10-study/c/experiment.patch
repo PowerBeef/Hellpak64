@@ -1,0 +1,116 @@
+--- a/vendor/doom/linuxdoom-1.10/r_plane.c
++++ b/vendor/doom/linuxdoom-1.10/r_plane.c
+@@ -110,7 +110,7 @@
+ // One 16-byte cache line per screen row, independent of the
+ // lighting and texture. Avoid touching four distant lines on a miss.
+ // A frame stamp prevents stale steps on the first row of another view.
+-typedef struct { fixed_t height,distance,sx,sy; } fd_steps;
++typedef struct { volatile fixed_t height,distance,sx,sy; } fd_steps;
+ static fd_steps rowstep[SCREENHEIGHT] __attribute__((aligned(16)));
+ static unsigned short rowvalid[SCREENHEIGHT],rowgen;
+ 
+@@ -208,30 +208,14 @@
+     return 0;
+ }
+ #endif
+-void
+-R_MapPlane
+-( int		y,
+-  int		x1,
+-  int		x2 )
++static __attribute__((noinline)) void fd_span(int y,int x1,int x2)
+ {
+     angle_t	angle;
+     fixed_t	distance;
+     fixed_t	length;
+     unsigned	index;
+ 	
+-#ifdef RANGECHECK
+-    if (x2 < x1
+-	|| x1<0
+-	|| x2>=viewwidth
+-	|| (unsigned)y >= (unsigned)viewheight)
+-    {
+-	I_Error ("R_MapPlane: %i, %i at %i",x1,x2,y);
+-    }
+-#endif
+-
+ #if defined(FD_RENDER_FAST) && N64_UNROLL_DRAWERS && !N64_MIP_FLATS && !N64_SPAN_STATS
+-    fd_strip *record=NULL;
+-    if(rows && (x2-x1+1)*2>=row_width/2 && fd_reuse_strip(y,x1,x2,&record))return;
+     fixed_t ds_xstep, ds_ystep, ds_xfrac, ds_yfrac;
+     const byte *ds_colormap;
+ #endif
+@@ -246,6 +230,10 @@
+         distance=r->distance; ds_xstep=r->sx; ds_ystep=r->sy;
+     }
+ 
++#if defined(FD_RENDER_FAST) && N64_UNROLL_DRAWERS && !N64_MIP_FLATS && !N64_SPAN_STATS && !defined(FD_DISABLE_FILTER)
++    int lod=fd_level(distance,centerxfrac);
++    if(lod && !flat_page)flat_page=fd_flat_page(row_flat);
++#endif
+     length = FixedMul (distance,distscale[x1]);
+     angle = (viewangle + xtoviewangle[x1])>>ANGLETOFINESHIFT;
+     ds_xfrac = viewx + FixedMul(finecosine[angle], length);
+@@ -267,8 +255,6 @@
+     int width=x2-x1+1;
+     byte *dest=ylookup[y]+columnofs[x1];
+ #ifndef FD_DISABLE_FILTER
+-    int lod=fd_level(distance,centerxfrac);
+-    if(lod && !flat_page)flat_page=fd_flat_page(row_flat);
+     if(lod==2 && flat_page){
+         fd_rdp_mip16+=width*2;
+         fd_flat16(dest,width,flat_page+1024,ds_colormap,ds_xfrac,ds_yfrac,ds_xstep,ds_ystep);
+@@ -283,10 +269,6 @@
+ #ifndef FD_DISABLE_FILTER
+     }
+ #endif
+-    if(record){
+-        memcpy(pixels+y*row_width+2*x1,ylookup[y]+columnofs[x1],(x2+1-x1)*2);
+-        *record=(fd_strip){row_stamp,planeheight,fixedcolormap,row_flat,planezlight,((unsigned)x1<<16)|x2};
+-    }
+ #else
+     ds_y = y;
+     ds_x1 = x1;
+@@ -295,6 +277,41 @@
+ #endif	
+ }
+ 
++
++// The caller enters this path only for repeated poses and wide spans.
++// A moving camera never saves temporary registers for cache readback.
++#if defined(FD_RENDER_FAST) && N64_UNROLL_DRAWERS && !N64_MIP_FLATS && !N64_SPAN_STATS
++static __attribute__((noinline)) void fd_still_span(int y,int x1,int x2){
++    fd_strip *record;
++    if(fd_reuse_strip(y,x1,x2,&record))return;
++    fd_span(y,x1,x2);
++    if(record){
++        memcpy(pixels+y*row_width+2*x1,ylookup[y]+columnofs[x1],(x2+1-x1)*2);
++        *record=(fd_strip){row_stamp,planeheight,fixedcolormap,row_flat,planezlight,((unsigned)x1<<16)|x2};
++    }
++}
++#endif
++
++void R_MapPlane(int y,int x1,int x2){
++#ifdef RANGECHECK
++    if (x2 < x1
++	|| x1<0
++	|| x2>=viewwidth
++	|| (unsigned)y >= (unsigned)viewheight)
++    {
++	I_Error ("R_MapPlane: %i, %i at %i",x1,x2,y);
++    }
++#endif
++
++
++#if defined(FD_RENDER_FAST) && N64_UNROLL_DRAWERS && !N64_MIP_FLATS && !N64_SPAN_STATS
++    if(rows && (x2+1-x1)*4>=row_width){
++        fd_still_span(y,x1,x2);
++        return;
++    }
++#endif
++    fd_span(y,x1,x2);
++}
+ 
+ //
+ // R_ClearPlanes

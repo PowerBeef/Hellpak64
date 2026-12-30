@@ -1,0 +1,3 @@
+scene,output,video,tic,baseline_tic,metadata_output,baseline_metadata_output,full_frame_pixels,full_frame_changed,world_changed,pixels,same_rgb_percent,mae,rmse,psnr_db,max_channel_error,baseline_unique_crcs,candidate_unique_crcs,shared_crcs,frame_crc_seen_in_baseline,old_frame_crc_seen_in_candidate
+solo,700,Enhanced,270,269,700,700,307200,0,0,218768,100.0,0.0,0.0,inf,0,30,30,30,1,1
+four,900,Enhanced,271,272,900,900,307200,156768,104822,205472,48.9848,9.012,22.608,21.0456,240,16,16,0,0,0

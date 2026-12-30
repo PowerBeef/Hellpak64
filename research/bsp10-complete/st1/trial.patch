@@ -1,0 +1,654 @@
+--- a/vendor/doom/linuxdoom-1.10/r_bsp.h
++++ b/vendor/doom/linuxdoom-1.10/r_bsp.h
+@@ -34,15 +34,6 @@
+ extern sector_t*	frontsector;
+ extern sector_t*	backsector;
+ 
+-extern int		rw_x;
+-extern int		rw_stopx;
+-
+-extern boolean		segtextured;
+-
+-// false if the back side is the same plane
+-extern boolean		markfloor;		
+-extern boolean		markceiling;
+-
+ extern boolean		skymap;
+ 
+ extern drawseg_t	drawsegs[MAXDRAWSEGS];
+--- a/vendor/doom/linuxdoom-1.10/r_segs.c
++++ b/vendor/doom/linuxdoom-1.10/r_segs.c
+@@ -51,59 +51,40 @@
+ 
+ // OPTIMIZE: closed two sided lines as single sided
+ 
+-// True if any of the segs textures might be visible.
+-boolean		segtextured;	
+-
+-// False if the back side is the same plane.
+-boolean		markfloor;	
+-boolean		markceiling;
+-
+-boolean		maskedtexture;
+-int		toptexture;
+-int		bottomtexture;
+-int		midtexture;
+-
+-
+-angle_t		rw_normalangle;
+-// angle to line origin
+-int		rw_angle1;	
+-
+-//
+-// regular wall
+-//
+-int		rw_x;
+-int		rw_stopx;
+-angle_t		rw_centerangle;
+-fixed_t		rw_offset;
+-fixed_t		rw_distance;
+-fixed_t		rw_scale;
+-fixed_t		rw_scalestep;
+-fixed_t		rw_midtexturemid;
+-fixed_t		rw_toptexturemid;
+-fixed_t		rw_bottomtexturemid;
+-
+-int		worldtop;
+-int		worldbottom;
+-int		worldhigh;
+-int		worldlow;
+-
+-fixed_t		pixhigh;
+-fixed_t		pixlow;
+-fixed_t		pixhighstep;
+-fixed_t		pixlowstep;
+-
+-fixed_t		topfrac;
+-fixed_t		topstep;
+-
+-fixed_t		bottomfrac;
+-fixed_t		bottomstep;
+-
+-
+-lighttable_t**	walllights;
+-
+-short*		maskedtexturecol;
+-
+-
++int rw_angle1;
++fixed_t rw_distance;
++angle_t rw_normalangle;
++lighttable_t** walllights;
++
++// Only the current wall is live. Keep its step and clipping parameters
++// together so the R4300 can address them from one base register.
++// No cache pointer or world-space height survives here across views.
++static struct {
++    boolean markfloor;
++    boolean markceiling;
++    boolean maskedtexture;
++    int toptexture;
++    int bottomtexture;
++    int midtexture;
++    int rw_x;
++    int rw_stopx;
++    angle_t rw_centerangle;
++    fixed_t rw_offset;
++    fixed_t rw_scale;
++    fixed_t rw_scalestep;
++    fixed_t rw_midtexturemid;
++    fixed_t rw_toptexturemid;
++    fixed_t rw_bottomtexturemid;
++    fixed_t pixhigh;
++    fixed_t pixlow;
++    fixed_t pixhighstep;
++    fixed_t pixlowstep;
++    fixed_t topfrac;
++    fixed_t topstep;
++    fixed_t bottomfrac;
++    fixed_t bottomstep;
++    short* maskedtexturecol;
++} segstate __attribute__((aligned(16)));
+ 
+ //
+ // R_RenderMaskedSegRange
+@@ -139,10 +120,10 @@
+     else
+ 	walllights = scalelight[lightnum];
+ 
+-    maskedtexturecol = ds->maskedtexturecol;
+-
+-    rw_scalestep = ds->scalestep;		
+-    spryscale = ds->scale1 + (x1 - ds->x1)*rw_scalestep;
++    segstate.maskedtexturecol = ds->maskedtexturecol;
++
++    segstate.rw_scalestep = ds->scalestep;		
++    spryscale = ds->scale1 + (x1 - ds->x1)*segstate.rw_scalestep;
+     mfloorclip = ds->sprbottomclip;
+     mceilingclip = ds->sprtopclip;
+     
+@@ -168,7 +149,7 @@
+     for (dc_x = x1 ; dc_x <= x2 ; dc_x++)
+     {
+ 	// calculate lighting
+-	if (maskedtexturecol[dc_x - ds->x1] != MAXSHORT)
++	if (segstate.maskedtexturecol[dc_x - ds->x1] != MAXSHORT)
+ 	{
+ 	    if (!fixedcolormap)
+ 	    {
+@@ -185,12 +166,12 @@
+ 	    
+ 	    // draw the texture
+ 	    col = (column_t *)( 
+-		(byte *)R_ResidentColumn(texnum,maskedtexturecol[dc_x - ds->x1]) -3);
++		(byte *)R_ResidentColumn(texnum,segstate.maskedtexturecol[dc_x - ds->x1]) -3);
+ 			
+ 	    R_DrawMaskedColumn (col, dc_x - ds->x1);
+-	    maskedtexturecol[dc_x - ds->x1] = MAXSHORT;
+-	}
+-	spryscale += rw_scalestep;
++	    segstate.maskedtexturecol[dc_x - ds->x1] = MAXSHORT;
++	}
++	spryscale += segstate.rw_scalestep;
+     }
+ 	
+ }
+@@ -211,24 +192,24 @@
+ 
+ void R_RenderSegLoop (void)
+ {
+-    const int stop = rw_stopx;
+-    const int single = midtexture;
+-    const int upper = toptexture;
+-    const int lower = bottomtexture;
+-    const int masked = maskedtexture;
+-    const int step = rw_scalestep;
+-    const int stepT = topstep, stepB = bottomstep;
+-    const int stepH = pixhighstep, stepL = pixlowstep;
+-    int scale = rw_scale;
+-    unsigned tf = topfrac, bf = bottomfrac, ph = pixhigh, pl = pixlow;
++    const int stop = segstate.rw_stopx;
++    const int single = segstate.midtexture;
++    const int upper = segstate.toptexture;
++    const int lower = segstate.bottomtexture;
++    const int masked = segstate.maskedtexture;
++    const int step = segstate.rw_scalestep;
++    const int stepT = segstate.topstep, stepB = segstate.bottomstep;
++    const int stepH = segstate.pixhighstep, stepL = segstate.pixlowstep;
++    int scale = segstate.rw_scale;
++    unsigned tf = segstate.topfrac, bf = segstate.bottomfrac, ph = segstate.pixhigh, pl = segstate.pixlow;
+     int x;
+ 
+     // Two-sided lighting and floor-flat transitions only record span
+     // bounds. No texture index, lighting or per-column scale is needed.
+     if (!(single | upper | lower | masked))
+     {
+-        const int ceiling = markceiling, floor = markfloor;
+-        for (x = rw_x; x < stop; ++x, tf += stepT, bf += stepB)
++        const int ceiling = segstate.markceiling, floor = segstate.markfloor;
++        for (x = segstate.rw_x; x < stop; ++x, tf += stepT, bf += stepB)
+         {
+             int top = ceilingclip[x] + 1;
+             int bottom = floorclip[x] - 1;
+@@ -253,10 +234,10 @@
+                 if (edge <= bottom) floorclip[x] = edge;
+             }
+         }
+-        rw_scale = scale + (unsigned)(x - rw_x) * step;
+-        rw_x = x;
+-        topfrac = tf;
+-        bottomfrac = bf;
++        segstate.rw_scale = scale + (unsigned)(x - segstate.rw_x) * step;
++        segstate.rw_x = x;
++        segstate.topfrac = tf;
++        segstate.bottomfrac = bf;
+         return;
+     }
+ 
+@@ -266,7 +247,7 @@
+     if (!step && (single || upper || lower))
+         constant_scale = 0xffffffffu / (unsigned)scale;
+ 
+-    for (x = rw_x; x < stop; ++x, tf += stepT, bf += stepB, scale += step)
++    for (x = segstate.rw_x; x < stop; ++x, tf += stepT, bf += stepB, scale += step)
+     {
+         int top = ceilingclip[x] + 1;
+         int bottom = floorclip[x] - 1;
+@@ -274,12 +255,12 @@
+         int yh = (int)bf >> HEIGHTBITS;
+         if (yl < top) yl = top;
+         if (yh > bottom) yh = bottom;
+-        if (markceiling && top < yl && top <= bottom)
++        if (segstate.markceiling && top < yl && top <= bottom)
+         {
+             ceilingplane->top[x] = top;
+             ceilingplane->bottom[x] = yl - 1 < bottom ? yl - 1 : bottom;
+         }
+-        if (markfloor && yh < bottom && top <= bottom)
++        if (segstate.markfloor && yh < bottom && top <= bottom)
+         {
+             floorplane->top[x] = yh + 1 > top ? yh + 1 : top;
+             floorplane->bottom[x] = bottom;
+@@ -304,7 +285,7 @@
+                 if (mid > bottom) mid = bottom;
+                 if (mid >= yl) upper_end = mid;
+             }
+-            if (upper || markceiling)
++            if (upper || segstate.markceiling)
+             {
+                 ceilingclip[x] = upper_end;
+                 top = upper_end + 1;
+@@ -316,17 +297,17 @@
+                 if (mid < top) mid = top;
+                 if (mid <= yh) lower_start = mid;
+             }
+-            if (lower || markfloor)
++            if (lower || segstate.markfloor)
+                 floorclip[x] = lower_start;
+         }
+ 
+         int visible = upper_end >= yl || lower_start <= yh;
+         if (!visible && !masked)
+             continue;
+-        angle_t angle = (rw_centerangle + xtoviewangle[x]) >> ANGLETOFINESHIFT;
+-        int column = (rw_offset - FixedMul(finetangent[angle & (FINEANGLES/2-1)],rw_distance)) >> FRACBITS;
++        angle_t angle = (segstate.rw_centerangle + xtoviewangle[x]) >> ANGLETOFINESHIFT;
++        int column = (segstate.rw_offset - FixedMul(finetangent[angle & (FINEANGLES/2-1)],rw_distance)) >> FRACBITS;
+         if (masked)
+-            *maskedtexturecol++ = column;
++            *segstate.maskedtexturecol++ = column;
+         if (!visible)
+             continue;
+ 
+@@ -341,23 +322,23 @@
+         {
+             // Reuse BSP clipping, height and lighting across each ray pair.
+             angle_t mid=xtoviewangle[x]+((int)(xtoviewangle[x+1]-xtoviewangle[x])>>1);
+-            angle_t a=(rw_centerangle+mid)>>ANGLETOFINESHIFT;
++            angle_t a=(segstate.rw_centerangle+mid)>>ANGLETOFINESHIFT;
+             // The interpolated ray can cross the horizon even when x hits.
+             // Extend the last on-wall sample instead of reading past the
+             // half-turn tangent table (FreeDM MAP28, linedef 169).
+             next=a < FINEANGLES/2 ?
+-                (rw_offset-FixedMul(finetangent[a],rw_distance))>>FRACBITS : column;
++                (segstate.rw_offset-FixedMul(finetangent[a],rw_distance))>>FRACBITS : column;
+         }
+         if(upper_end >= yl) {
+             int tex=single?single:upper;
+-            unsigned frac=((unsigned)(single?rw_midtexturemid:rw_toptexturemid)<<9)
++            unsigned frac=((unsigned)(single?segstate.rw_midtexturemid:segstate.rw_toptexturemid)<<9)
+                          +(yl-centery)*fracstep;
+             byte *dst=ylookup[yl]+columnofs[x];
+             fd_wall_emit(dst,upper_end-yl+1,tex,column,next,map,frac,fracstep);
+         }
+         if(lower_start <= yh) {
+ 
+-            unsigned frac=((unsigned)rw_bottomtexturemid<<9)+(lower_start-centery)*fracstep;
++            unsigned frac=((unsigned)segstate.rw_bottomtexturemid<<9)+(lower_start-centery)*fracstep;
+             byte *dst=ylookup[lower_start]+columnofs[x];
+             fd_wall_emit(dst,yh-lower_start+1,lower,column,next,map,frac,fracstep);
+         }
+@@ -369,7 +350,7 @@
+         {
+             dc_yl = yl;
+             dc_yh = upper_end;
+-            dc_texturemid = single ? rw_midtexturemid : rw_toptexturemid;
++            dc_texturemid = single ? segstate.rw_midtexturemid : segstate.rw_toptexturemid;
+             dc_source = R_ResidentColumn(single ? single : upper, column);
+             colfunc();
+         }
+@@ -377,18 +358,18 @@
+         {
+             dc_yl = lower_start;
+             dc_yh = yh;
+-            dc_texturemid = rw_bottomtexturemid;
++            dc_texturemid = segstate.rw_bottomtexturemid;
+             dc_source = R_ResidentColumn(lower, column);
+             colfunc();
+         }
+ #endif
+     }
+-    rw_x = x;
+-    rw_scale = scale;
+-    topfrac = tf;
+-    bottomfrac = bf;
+-    pixhigh = ph;
+-    pixlow = pl;
++    segstate.rw_x = x;
++    segstate.rw_scale = scale;
++    segstate.topfrac = tf;
++    segstate.bottomfrac = bf;
++    segstate.pixhigh = ph;
++    segstate.pixlow = pl;
+ }
+ 
+ //
+@@ -406,20 +387,20 @@
+     if(first>=last || last>FD_BEAMS)return;
+     int angle=curline->angle>>ANGLETOFINESHIFT;
+     int dx=finecosine[angle],dy=finesine[angle];
+-    unsigned base=(unsigned)rw_offset-sidedef->textureoffset;
++    unsigned base=(unsigned)segstate.rw_offset-sidedef->textureoffset;
+     for(unsigned k=first;k<last;k++){
+         int x=k*5+2, n=x-start;
+-        int top=(int)((unsigned)topfrac+n*(unsigned)topstep+HEIGHTUNIT-1)>>HEIGHTBITS;
+-        int bottom=(int)((unsigned)bottomfrac+n*(unsigned)bottomstep)>>HEIGHTBITS;
++        int top=(int)((unsigned)segstate.topfrac+n*(unsigned)segstate.topstep+HEIGHTUNIT-1)>>HEIGHTBITS;
++        int bottom=(int)((unsigned)segstate.bottomfrac+n*(unsigned)segstate.bottomstep)>>HEIGHTBITS;
+         if(top<=ceilingclip[x])top=ceilingclip[x]+1;
+         if(bottom>=floorclip[x])bottom=floorclip[x]-1;
+         if(top>bottom)continue;
+-        unsigned a=(rw_centerangle+xtoviewangle[x])>>ANGLETOFINESHIFT;
++        unsigned a=(segstate.rw_centerangle+xtoviewangle[x])>>ANGLETOFINESHIFT;
+         int along=((int)(base-FixedMul(finetangent[a & (FINEANGLES/2-1)],rw_distance))>>FRACBITS)-curline->offset_units;
+         fd_beam *b=&fd_capture->ray[k];
+         b->x=(curline->v1->x>>FRACBITS)+((int64_t)along*dx>>FRACBITS);
+         b->y=(curline->v1->y>>FRACBITS)+((int64_t)along*dy>>FRACBITS);
+-        b->scale=rw_scale+n*rw_scalestep;
++        b->scale=segstate.rw_scale+n*segstate.rw_scalestep;
+         b->face=linedef;
+         b->top=top;b->bottom=bottom;
+         fd_capture->mask|=1u<<k;
+@@ -432,6 +413,11 @@
+ ( int	start,
+   int	stop )
+ {
++    boolean segtextured;
++    int worldtop;
++    int worldbottom;
++    int worldhigh;
++    int worldlow;
+     fixed_t		hyp;
+     fixed_t		sineval;
+     angle_t		distangle, offsetangle;
+@@ -470,20 +456,20 @@
+     rw_distance = FixedMul (hyp, sineval);
+ 		
+ 	
+-    ds->x1 = rw_x = start;
++    ds->x1 = segstate.rw_x = start;
+     ds->x2 = stop;
+     ds->curline = curline;
+-    rw_stopx = stop+1;
++    segstate.rw_stopx = stop+1;
+     
+     // calculate scale at both ends and step
+-    ds->scale1 = rw_scale = 
++    ds->scale1 = segstate.rw_scale = 
+ 	R_ScaleFromGlobalAngle (viewangle + xtoviewangle[start]);
+     
+     if (stop > start )
+     {
+ 	ds->scale2 = R_ScaleFromGlobalAngle (viewangle + xtoviewangle[stop]);
+-	ds->scalestep = rw_scalestep = 
+-	    (ds->scale2 - rw_scale) / (stop-start);
++	ds->scalestep = segstate.rw_scalestep = 
++	    (ds->scale2 - segstate.rw_scale) / (stop-start);
+     }
+     else
+     {
+@@ -503,7 +489,7 @@
+ 	}
+ #endif
+ 	ds->scale2 = ds->scale1;
+-	ds->scalestep = rw_scalestep = 0;
++	ds->scalestep = segstate.rw_scalestep = 0;
+     }
+     
+     // calculate texture boundaries
+@@ -511,28 +497,28 @@
+     worldtop = frontsector->ceilingheight - viewz;
+     worldbottom = frontsector->floorheight - viewz;
+ 	
+-    midtexture = toptexture = bottomtexture = maskedtexture = 0;
++    segstate.midtexture = segstate.toptexture = segstate.bottomtexture = segstate.maskedtexture = 0;
+     ds->maskedtexturecol = NULL;
+ 	
+     if (!backsector)
+     {
+ 	// single sided line
+-	midtexture = texturetranslation[sidedef->midtexture];
++	segstate.midtexture = texturetranslation[sidedef->midtexture];
+ 	// a single sided line is terminal, so it must mark ends
+-	markfloor = markceiling = true;
++	segstate.markfloor = segstate.markceiling = true;
+ 	if (linedef->flags & ML_DONTPEGBOTTOM)
+ 	{
+ 	    vtop = frontsector->floorheight +
+ 		textureheight[sidedef->midtexture];
+ 	    // bottom of texture at bottom
+-	    rw_midtexturemid = vtop - viewz;	
++	    segstate.rw_midtexturemid = vtop - viewz;	
+ 	}
+ 	else
+ 	{
+ 	    // top of texture at top
+-	    rw_midtexturemid = worldtop;
+-	}
+-	rw_midtexturemid += sidedef->rowoffset;
++	    segstate.rw_midtexturemid = worldtop;
++	}
++	segstate.rw_midtexturemid += sidedef->rowoffset;
+ 
+ 	ds->silhouette = SIL_BOTH;
+ 	ds->sprtopclip = screenheightarray;
+@@ -599,12 +585,12 @@
+ 	    || backsector->floorpic != frontsector->floorpic
+ 	    || backsector->lightlevel != frontsector->lightlevel)
+ 	{
+-	    markfloor = true;
++	    segstate.markfloor = true;
+ 	}
+ 	else
+ 	{
+ 	    // same plane on both sides
+-	    markfloor = false;
++	    segstate.markfloor = false;
+ 	}
+ 	
+ 			
+@@ -612,30 +598,30 @@
+ 	    || backsector->ceilingpic != frontsector->ceilingpic
+ 	    || backsector->lightlevel != frontsector->lightlevel)
+ 	{
+-	    markceiling = true;
++	    segstate.markceiling = true;
+ 	}
+ 	else
+ 	{
+ 	    // same plane on both sides
+-	    markceiling = false;
++	    segstate.markceiling = false;
+ 	}
+ 	
+ 	if (backsector->ceilingheight <= frontsector->floorheight
+ 	    || backsector->floorheight >= frontsector->ceilingheight)
+ 	{
+ 	    // closed door
+-	    markceiling = markfloor = true;
++	    segstate.markceiling = segstate.markfloor = true;
+ 	}
+ 	
+ 
+ 	if (worldhigh < worldtop)
+ 	{
+ 	    // top texture
+-	    toptexture = texturetranslation[sidedef->toptexture];
++	    segstate.toptexture = texturetranslation[sidedef->toptexture];
+ 	    if (linedef->flags & ML_DONTPEGTOP)
+ 	    {
+ 		// top of texture at top
+-		rw_toptexturemid = worldtop;
++		segstate.rw_toptexturemid = worldtop;
+ 	    }
+ 	    else
+ 	    {
+@@ -644,59 +630,59 @@
+ 		    + textureheight[sidedef->toptexture];
+ 		
+ 		// bottom of texture
+-		rw_toptexturemid = vtop - viewz;	
++		segstate.rw_toptexturemid = vtop - viewz;	
+ 	    }
+ 	}
+ 	if (worldlow > worldbottom)
+ 	{
+ 	    // bottom texture
+-	    bottomtexture = texturetranslation[sidedef->bottomtexture];
++	    segstate.bottomtexture = texturetranslation[sidedef->bottomtexture];
+ 
+ 	    if (linedef->flags & ML_DONTPEGBOTTOM )
+ 	    {
+ 		// bottom of texture at bottom
+ 		// top of texture at top
+-		rw_bottomtexturemid = worldtop;
++		segstate.rw_bottomtexturemid = worldtop;
+ 	    }
+ 	    else	// top of texture at top
+-		rw_bottomtexturemid = worldlow;
+-	}
+-	rw_toptexturemid += sidedef->rowoffset;
+-	rw_bottomtexturemid += sidedef->rowoffset;
+-	
+-	maskedtexture = sidedef->midtexture != 0;
++		segstate.rw_bottomtexturemid = worldlow;
++	}
++	segstate.rw_toptexturemid += sidedef->rowoffset;
++	segstate.rw_bottomtexturemid += sidedef->rowoffset;
++	
++	segstate.maskedtexture = sidedef->midtexture != 0;
+     }
+ 
+     // Reserve the exact combined footprint before writing even the first
+     // masked column. A partial reservation leaves unusable clip pointers.
+-    save_top = ((ds->silhouette & SIL_TOP) || maskedtexture) && !ds->sprtopclip;
+-    save_bottom = ((ds->silhouette & SIL_BOTTOM) || maskedtexture) && !ds->sprbottomclip;
+-    if (width * (maskedtexture + save_top + save_bottom) >
++    save_top = ((ds->silhouette & SIL_TOP) || segstate.maskedtexture) && !ds->sprtopclip;
++    save_bottom = ((ds->silhouette & SIL_BOTTOM) || segstate.maskedtexture) && !ds->sprbottomclip;
++    if (width * (segstate.maskedtexture + save_top + save_bottom) >
+ 	openings + MAXOPENINGS - lastopening)
+ 	defer = false;
+     if (!defer)
+-	maskedtexture = false;
+-    if (maskedtexture)
+-    {
+-	ds->maskedtexturecol = maskedtexturecol = lastopening;
++	segstate.maskedtexture = false;
++    if (segstate.maskedtexture)
++    {
++	ds->maskedtexturecol = segstate.maskedtexturecol = lastopening;
+ 	lastopening += width;
+     }
+ 
+-    // calculate rw_offset (only needed for textured lines)
+-    segtextured = midtexture | toptexture | bottomtexture | maskedtexture;
++    // calculate segstate.rw_offset (only needed for textured lines)
++    segtextured = segstate.midtexture | segstate.toptexture | segstate.bottomtexture | segstate.maskedtexture;
+ 
+     if (segtextured)
+     {
+         // The wall-normal delta was already folded and clamped for
+         // rw_distance above. The texture offset uses its complement.
+ 	sineval = finesine[offsetangle >>ANGLETOFINESHIFT];
+-	rw_offset = FixedMul (hyp, sineval);
++	segstate.rw_offset = FixedMul (hyp, sineval);
+ 
+ 	if (delta < ANG180)
+-	    rw_offset = -rw_offset;
+-
+-	rw_offset += sidedef->textureoffset + curline->offset_units * FRACUNIT;
+-	rw_centerangle = ANG90 + viewangle - rw_normalangle;
++	    segstate.rw_offset = -segstate.rw_offset;
++
++	segstate.rw_offset += sidedef->textureoffset + curline->offset_units * FRACUNIT;
++	segstate.rw_centerangle = ANG90 + viewangle - rw_normalangle;
+ 	
+ 	// calculate light table
+ 	//  use different light tables
+@@ -725,14 +711,14 @@
+     if (frontsector->floorheight >= viewz)
+     {
+ 	// above view plane
+-	markfloor = false;
++	segstate.markfloor = false;
+     }
+     
+     if (frontsector->ceilingheight <= viewz 
+ 	&& frontsector->ceilingpic != skyflatnum)
+     {
+ 	// below view plane
+-	markceiling = false;
++	segstate.markceiling = false;
+     }
+ 
+     
+@@ -740,11 +726,11 @@
+     worldtop >>= 4;
+     worldbottom >>= 4;
+ 	
+-    topstep = -FixedMul (rw_scalestep, worldtop);
+-    topfrac = (centeryfrac>>4) - FixedMul (worldtop, rw_scale);
+-
+-    bottomstep = -FixedMul (rw_scalestep,worldbottom);
+-    bottomfrac = (centeryfrac>>4) - FixedMul (worldbottom, rw_scale);
++    segstate.topstep = -FixedMul (segstate.rw_scalestep, worldtop);
++    segstate.topfrac = (centeryfrac>>4) - FixedMul (worldtop, segstate.rw_scale);
++
++    segstate.bottomstep = -FixedMul (segstate.rw_scalestep,worldbottom);
++    segstate.bottomfrac = (centeryfrac>>4) - FixedMul (worldbottom, segstate.rw_scale);
+ 	
+     if (backsector)
+     {	
+@@ -753,26 +739,26 @@
+ 
+ 	if (worldhigh < worldtop)
+ 	{
+-	    pixhigh = (centeryfrac>>4) - FixedMul (worldhigh, rw_scale);
+-	    pixhighstep = -FixedMul (rw_scalestep,worldhigh);
++	    segstate.pixhigh = (centeryfrac>>4) - FixedMul (worldhigh, segstate.rw_scale);
++	    segstate.pixhighstep = -FixedMul (segstate.rw_scalestep,worldhigh);
+ 	}
+ 	
+ 	if (worldlow > worldbottom)
+ 	{
+-	    pixlow = (centeryfrac>>4) - FixedMul (worldlow, rw_scale);
+-	    pixlowstep = -FixedMul (rw_scalestep,worldlow);
++	    segstate.pixlow = (centeryfrac>>4) - FixedMul (worldlow, segstate.rw_scale);
++	    segstate.pixlowstep = -FixedMul (segstate.rw_scalestep,worldlow);
+ 	}
+     }
+     
+     // render it
+-    if (markceiling)
+-	ceilingplane = R_CheckPlane (ceilingplane, rw_x, rw_stopx-1);
+-    
+-    if (markfloor)
+-	floorplane = R_CheckPlane (floorplane, rw_x, rw_stopx-1);
++    if (segstate.markceiling)
++	ceilingplane = R_CheckPlane (ceilingplane, segstate.rw_x, segstate.rw_stopx-1);
++    
++    if (segstate.markfloor)
++	floorplane = R_CheckPlane (floorplane, segstate.rw_x, segstate.rw_stopx-1);
+ 
+ #ifdef FD_RENDER_FAST
+-    if(fd_capture && midtexture && !backsector)fd_wall_window(start,stop);
++    if(fd_capture && segstate.midtexture && !backsector)fd_wall_window(start,stop);
+ #endif
+     R_RenderSegLoop ();
+ 
+@@ -795,12 +781,12 @@
+ 	lastopening += width;
+     }
+ 
+-    if (maskedtexture && !(ds->silhouette&SIL_TOP))
++    if (segstate.maskedtexture && !(ds->silhouette&SIL_TOP))
+     {
+ 	ds->silhouette |= SIL_TOP;
+ 	ds->tsilheight = MININT;
+     }
+-    if (maskedtexture && !(ds->silhouette&SIL_BOTTOM))
++    if (segstate.maskedtexture && !(ds->silhouette&SIL_BOTTOM))
+     {
+ 	ds->silhouette |= SIL_BOTTOM;
+ 	ds->bsilheight = MAXINT;

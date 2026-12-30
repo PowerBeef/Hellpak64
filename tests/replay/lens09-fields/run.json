@@ -1,0 +1,14 @@
+{
+  "rom": "5369966d336b22c07e3ce85a5c4d97a26a37ed823e1dba90b406e9ff740de1f7",
+  "elf": "1084b199945a8fe75091ee9ddd95dbf5db79d4c9ecd526286d5936fdf47242dd",
+  "scenes": [
+    {
+      "name": "four-rdp",
+      "pads": 4,
+      "count": 1440,
+      "interval": 100,
+      "events": "1:42-60:UP 1:85-105:A 1:130-147:DOWN 1:165-184:DOWN 1:205-224:LEFT 1:250-270:START 1:588-608:START 1:735-755:B 1:1035-1210:Z+FWD 2:1055-1145:Z+CR 3:1038-1180:Z+CL 4:1060-1240:Z+BACK 2:1150-1216:FWD 1:1264-1308:SR+Z 4:1242-1308:SL+Z 3:1250-1350:FWD+Z"
+    }
+  ],
+  "video": "Enhanced"
+}

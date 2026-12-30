@@ -1,0 +1,47 @@
+--- a/vendor/doom/linuxdoom-1.10/r_plane.c
++++ b/vendor/doom/linuxdoom-1.10/r_plane.c
+@@ -113,6 +113,12 @@
+ typedef struct { fixed_t height,distance,sx,sy; } fd_steps;
+ static fd_steps rowstep[SCREENHEIGHT] __attribute__((aligned(16)));
+ static unsigned short rowvalid[SCREENHEIGHT],rowgen;
++// Store each span origin ray only when it is first used in that view.
++// Leave the three fixed-point products separate. Reassociating them
++// changes texture addresses at fixed-point rounding boundaries.
++typedef struct { fixed_t scale, cosine, sine; unsigned stamp; } fd_ray;
++static fd_ray rays[SCREENWIDTH] __attribute__((aligned(16)));
++
+ 
+ //
+ // R_InitPlanes
+@@ -246,11 +252,17 @@
+         distance=r->distance; ds_xstep=r->sx; ds_ystep=r->sy;
+     }
+ 
+-    length = FixedMul (distance,distscale[x1]);
+-    angle = (viewangle + xtoviewangle[x1])>>ANGLETOFINESHIFT;
+-    ds_xfrac = viewx + FixedMul(finecosine[angle], length);
+-    ds_yfrac = -viewy - FixedMul(finesine[angle], length);
+-
++    fd_ray *ray=&rays[x1];
++    if(ray->stamp!=rowgen){
++        angle = (viewangle + xtoviewangle[x1])>>ANGLETOFINESHIFT;
++        ray->scale=distscale[x1];
++        ray->cosine=finecosine[angle];
++        ray->sine=finesine[angle];
++        ray->stamp=rowgen;
++    }
++    length = FixedMul(distance,ray->scale);
++    ds_xfrac = viewx + FixedMul(ray->cosine,length);
++    ds_yfrac = -viewy - FixedMul(ray->sine,length);
+     if (fixedcolormap)
+ 	ds_colormap = fixedcolormap;
+     else
+@@ -320,7 +332,7 @@
+     lastopening = openings;
+     
+     // texture calculation
+-    if(!++rowgen){ memset(rowvalid,0,sizeof rowvalid); rowgen=1; }
++    if(!++rowgen){ memset(rowvalid,0,sizeof rowvalid); memset(rays,0,sizeof rays); rowgen=1; }
+ 
+     // left to right mapping
+     angle = (viewangle-ANG90)>>ANGLETOFINESHIFT;

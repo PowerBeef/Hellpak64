@@ -1,0 +1,26 @@
+game
+  name:     F64 Nightshift
+  title:    F64 Nightshift
+  sha256:   
+  region:   NTSC,PAL,MPAL
+  id:       NED
+  controllers
+    port1
+      rpak
+    port2
+    port3
+    port4
+  board
+    cic: CIC-NUS-7101
+    memory
+      type: ROM
+      size: 0x1564000
+      content: Program
+    memory
+      type: Flash
+      size: 0x20000
+      content: Save
+ares v148 4 pads, 4194304 bytes RDRAM
+[ares] Vulkan Enabled: using paraLLEl-RDP
+Output 640x240 at frame 1
+Fields 100 outputs 99 audio samples 77838 peak 0 nonzero 0

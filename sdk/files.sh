@@ -1,0 +1,7 @@
+# Pinned toolchain files. Read by bootstrap-linux.sh and mirror.sh.
+tc_url=https://github.com/n64brew/realitydevkit/releases/download/toolchain-continuous-prerelease/gcc-toolchain-mips64
+tc_sha_amd64=6ef5e56e717d36610116202e97717de1a18066d9be58e19167bfcbf0dda0ff00
+tc_sha_arm64=eef4c87b9980e427fb46a99a0886e2bf38fe84fe84a3b8230985fedc89e391ef
+rdk_rev=db6698d2dcf744353053bdfde152761b6e0e3275
+rdk_url=https://codeload.github.com/n64brew/realitydevkit/tar.gz/$rdk_rev
+rdk_sha=8e2275c8a80b9199ca0868475979ed388a9f8cce9457cd40294c5cee3637ea21

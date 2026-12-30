@@ -1,0 +1,36 @@
+--- a/vendor/doom/linuxdoom-1.10/r_segs.c
++++ b/vendor/doom/linuxdoom-1.10/r_segs.c
+@@ -211,6 +211,9 @@
+ 
+ void R_RenderSegLoop (void)
+ {
++    // A call always consumes the complete range. Deferred sprite and
++    // masking passes read the drawseg snapshots, never the final steps.
++    // Keep end-of-range accumulators local to avoid writing them back.
+     const int stop = rw_stopx;
+     const int single = midtexture;
+     const int upper = toptexture;
+@@ -253,10 +256,6 @@
+                 if (edge <= bottom) floorclip[x] = edge;
+             }
+         }
+-        rw_scale = scale + (unsigned)(x - rw_x) * step;
+-        rw_x = x;
+-        topfrac = tf;
+-        bottomfrac = bf;
+         return;
+     }
+ 
+@@ -383,12 +382,6 @@
+         }
+ #endif
+     }
+-    rw_x = x;
+-    rw_scale = scale;
+-    topfrac = tf;
+-    bottomfrac = bf;
+-    pixhigh = ph;
+-    pixlow = pl;
+ }
+ 
+ //
