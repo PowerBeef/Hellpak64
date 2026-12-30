@@ -525,9 +525,6 @@ void R_ProjectSprite (mobj_t* thing)
 //
 void R_AddSprites (sector_t* sec)
 {
-    mobj_t*		thing;
-    int			lightnum;
-
     // BSP is traversed by subsector.
     // A sector might have been split into several
     //  subsectors during BSP building.
@@ -537,8 +534,15 @@ void R_AddSprites (sector_t* sec)
 
     // Well, now it will be done.
     sec->validcount = validcount;
-    if (!sec->thinglist) return;
-	
+    if (sec->thinglist) R_ProjectThings (sec);
+}
+
+// All things of a sector
+void R_ProjectThings (sector_t* sec)
+{
+    mobj_t*		thing;
+    int			lightnum;
+
     lightnum = (sec->lightlevel >> LIGHTSEGSHIFT)+extralight;
 
     spritefloor = sec->floorheight;

@@ -1,6 +1,6 @@
 # The game on a PC
 
-`build.sh` turns the game into a 32-bit PC program that plays by itself: random moves, shots, weapon changes, doors and switches, with a player that takes aim now and then. It runs the code of the cartridge from the game rules to the commands for the RDP. Only what talks to the console directly is replaced (`stubs.c`), and the RDP draws nothing.
+`build.sh` turns the game into a 32-bit PC program that plays by itself: random moves, shots, weapon changes, doors and switches, with a player that takes aim now and then. It runs the code of the cartridge from the game rules to the commands for the RDP. Only what talks to the console directly is replaced (`stubs.c`), and the RDP draws nothing. In split screens, the upper and the lower views take turns half of the time.
 
 ```sh
 CHECKED=1 bash tests/host/build.sh /tmp/checked       # needs gcc -m32 with its sanitizers

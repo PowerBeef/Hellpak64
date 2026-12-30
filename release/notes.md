@@ -19,7 +19,7 @@ It is made for a real console with an Expansion Pak, too, but has only been test
 ## 🩹 Known limits
 
 - This is an alpha. Not every map has been played from start to finish.
-- In heavy four-player fights, the picture rate can drop to about 35 per second for a moment.
+- In the heaviest four-player fights, each view changes only about 35 times per second.
 - All timings come from emulators, not from a console.
 
 ## 📦 Files

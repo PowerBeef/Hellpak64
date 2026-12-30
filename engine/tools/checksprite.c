@@ -61,6 +61,7 @@ void I_Error(char *f,...){fprintf(stderr,"%s\n",f);abort();}
 void fd_floor_reset(void){}void fd_floor_done(void){}int fd_floor_holds(void){return 0;}
 void I_IdleSound(void){}
 int R_CheckTextureNumForName(char *n){return -1;}
+void fd_line_place(void){fd_line.placed=1;}
 float fd_line_column(int x){return (fd_line.u+x*fd_line.du)/(fd_line.w+x*fd_line.dw);}
 
 // ---- The cartridge ------------------------------------------------------------

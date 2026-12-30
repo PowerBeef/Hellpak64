@@ -32,6 +32,7 @@ static line_t line;
 // Scale one from end to end
 static const mappoint_t left={{80,300}},right={{80,-300}};
 extern void fd_face_none(void);
+void fd_light_wall(int a,int b,int scale,int step){}
 static seg_t seg;
 static int trans[] = {0,1};
 static fixed_t heights[] = {0,1};

@@ -15,6 +15,10 @@ enum { FD_PANE_LINES=120, FD_PANE_VIEW=106, FD_PANE_MIDDLE=46, FD_STRIP_LINES=14
 static inline int fd_lower_pane(int pads,int player){return pads==2?player==1:player>=2;}
 static inline int fd_strip_top(int lower){return lower?FD_PANE_LINES:FD_PANE_VIEW;}
 static inline int fd_view_top(int lower){return lower?FD_PANE_LINES+FD_STRIP_LINES:0;}
+// Which panes a picture draws anew: 1 for the upper ones, 2 for the lower ones, or both.
+// The others come from the picture before it. See take_turns in fdfront.c.
+extern int fd_fresh_panes,fd_pads;
+static inline int fd_fresh(int player){return fd_pads==1 || fd_fresh_panes>>fd_lower_pane(fd_pads,player)&1;}
 // First text column inside a strip. Panes on the left edge start past the margin.
 static inline int fd_strip_left(int player,int width){return width==320||!(player&1)?18:6;}
 #endif

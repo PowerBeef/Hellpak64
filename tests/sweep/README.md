@@ -14,6 +14,6 @@ Set `ARES` to a copy of the ares folder with the [console costs](../console-cost
 
 ## Results
 
-`0.19-maps.csv` and `0.19-maps-gopher64.csv` hold every step of `maps` in both emulators: time, picture and game state. `0.19-views.csv` holds every view with console costs. `check.py` checks that the emulators agree and that no pool of the renderer gets full.
+`0.20-maps.csv` and `0.20-maps-gopher64.csv` hold every step of `maps` in both emulators: time, picture and game state. `0.20-views.csv` holds every view with console costs. `check.py` checks that the emulators agree and that no pool of the renderer gets full.
 
-`compare.py` compares two versions from the logs of `maps`. `../console/maps-0.19.csv` came from it.
+`compare.py` compares two versions from the logs of `maps`. `../console/maps-0.20.csv` came from it.

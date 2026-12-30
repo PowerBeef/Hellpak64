@@ -45,8 +45,33 @@ static int viewx,viewy,viewcos=65536,viewsin;
 #define COLOR(o) ((unsigned)(o).color[0]<<16|(o).color[1]<<8|(o).color[2])
 '''
 code+=fx[fx.index('enum { MAX_EDGES'):fx.index('// Quantities below')]
+code+='static int detailshift;static uint8_t wall[4][COLS];\n'+fx[fx.index('static uint8_t *depths'):fx.index('// Called while the DP still draws the view. Only')]
 code+=fx[fx.index('// Light of shots on the walls'):fx.index('// Where the cells of each view are')]
 code+=r'''
+// The nearest solid wall at the middle column of each cell, asked column by column
+static void cells(void){
+    static const struct { int pads,shift,width; } kinds[]={{1,0,320},{1,1,160},{2,1,160},{4,1,80}};
+    int marks=0;
+    for(int n=0;n<200000;n++){
+        const int k=n&3,columns=kinds[k].width,wide=kinds[k].shift?5:10;
+        uint8_t plain[COLS]={0};
+        fd_pads=kinds[k].pads;detailshift=kinds[k].shift;
+        fd_light_begin(n&3);
+        for(int i=rand()%6;i>=0;i--){
+            const int x1=rand()%columns,x2=x1+(rand()%3?rand()%4:rand()%columns),last=x2<columns?x2:columns-1;
+            const int scale=1+(rand()%2?rand()%4000000:rand()%200000),end=1+rand()%200000,step=last>x1?(end-scale)/(last-x1):0;
+            fd_light_wall(x1,last,scale,step);
+            for(int c=wide/2,cell=0;c<columns;c+=wide,cell++)if(c>=x1 && c<=last){
+                int v=(scale+(c-x1)*step)>>(fd_pads>2?9:10);
+                if(v>160)v=160;
+                if(v>plain[cell])plain[cell]=v;
+                marks++;
+            }
+        }
+        assert(!memcmp(plain,wall[n&3],COLS));
+    }
+    printf("PASS the depth of 200000 views, %d walls in the middle of a cell\n",marks);
+}
 static int64_t turn(int a,int b,int c,int d,int e,int f){
     return (int64_t)(c-a)*(f-b)-(int64_t)(d-b)*(e-a);
 }
@@ -255,6 +280,7 @@ int main(void){
     fd_shot_begin(shot+SHOTS);fd_light_tick(0);assert(fd_live_lights==8u<<MUZZLES);
     fd_clear_lights();fd_light_tick(0);assert(!fd_live_lights);
     views();
+    cells();
     puts("PASS 300000 ray tests, real line zero, duplicate list, disjoint windows, four views in reverse order, opening height, closed door, grate, solid wall, second boundary, tick expiry, disk compaction, 192 barriers, overload and shots");
 }
 '''

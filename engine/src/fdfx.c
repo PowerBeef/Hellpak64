@@ -32,8 +32,6 @@ unsigned fd_live_lights;
 #include <limits.h>
 #include <rdk.h>
 
-extern int fd_pads;
-
 DEFINE_RSP_UCODE(rsp_light);
 static uint32_t overlay;
 void fd_light_init(void){overlay=rspq_overlay_register(&rsp_light);}
@@ -340,28 +338,32 @@ static void enter_room(int i,lighting_t to){
     if(leveltime<2 || steps<0 || steps>=TICRATE){*r=to;return;}
     while(steps-->0)*r=(lighting_t){nearer_color(r->top,to.top),nearer_color(r->base,to.base),nearer(r->exposure,to.exposure)};
 }
+// How near the solid walls are, at the middle of each cell of the light. Gaps are
+// treated as distant sky. A doorway and its transparent grate do not block. A view
+// that is not drawn again keeps what it has.
+static uint8_t *depths=wall[0];
+void fd_light_begin(int view){depths=wall[view];memset(depths,0,COLS);}
+static inline __attribute__((always_inline)) void near_cells(int x1,int x2,int scale,int step,const int wide){
+    const int mid=wide>>1,shift=fd_pads>2?9:10;
+    const unsigned first=(unsigned)(x1-mid+wide-1)/wide,last=(unsigned)(x2-mid+wide)/wide;
+    scale+=((int)first*wide+mid-x1)*step;
+    for(unsigned k=first;k<last && k<COLS;k++,scale+=wide*step){
+        const int value=scale>>shift;
+        if(value>depths[k])depths[k]=value>160?160:value;
+    }
+}
+// Columns x1 to x2 of a solid wall, with the scale at the first one
+void fd_light_wall(int x1,int x2,int scale,int step){
+    if(detailshift)near_cells(x1,x2,scale,step,5);
+    else near_cells(x1,x2,scale,step,10);
+}
 // Called while the DP still draws the view. Only geometry may be read.
-// Estimate depth at grid centers from the clipped solid walls. Gaps are
-// treated as distant sky. A doorway and its transparent grate do not block.
 void fd_light_view(player_t *pl){
     int idx=pl-players;
     fd_halo_begin(idx);
     if(!fd_bloom||(unsigned)idx>=4 || !pl->mo)return;
     fd_windows[idx].z=viewz>>16;fd_windows[idx].horizon=centery;
     enter_room(idx,sample_room(pl->mo->subsector->sector));
-    unsigned char *out=wall[idx];
-    memset(out,0,COLS);
-    int shift=fd_pads>2?9:10;
-    for(drawseg_t *d=drawsegs;d<ds_p;d++){
-        if(!d->curline || d->curline->backsector)continue;
-        int first=(d->x1+2)/5, last=(d->x2+3)/5;
-        if(last>COLS)last=COLS;
-        int sc=d->scale1+(first*5+2-d->x1)*d->scalestep;
-        for(int k=first;k<last;k++,sc+=5*d->scalestep){
-            int value=sc>>shift;
-            if(value>out[k])out[k]=value>160?160:value;
-        }
-    }
 }
 
 static inline int channel(unsigned a,int shift){return (a>>shift)&255;}
@@ -457,6 +459,7 @@ static fd_grid grid(int player){
 void fd_fx_begin(const surface_t *picture){
     if(!fd_bloom)return;
     for(int player=0;player<fd_pads;player++){
+        if(!fd_fresh(player))continue;
         const fd_grid g=grid(player);
         const int w=g.w,h=g.h;
         fd_light_t *v=views+player;
@@ -522,6 +525,7 @@ void fd_fx(void) {
     const surface_t higher=surface_make((byte*)to->buffer-to->stride,FMT_RGBA16,to->width,to->height+1,to->stride);
     rdpq_set_color_image(&higher);
     for(int player=0;player<fd_pads;player++){
+        if(!fd_fresh(player))continue;
         const fd_grid g=grid(player);
         surface_t light=surface_make(g.image,FMT_RGBA32,g.w,g.h,g.w*4);
         rdpq_tex_upload(TILE0,&light,NULL);
@@ -532,6 +536,7 @@ void fd_fx(void) {
     int ready=0;
     for(int odd=0;odd<2;odd++)for(int i=0;i<fd_pads;i++){
         if(!i)rdpq_set_color_image(odd?&higher:to);
+        if(!fd_fresh(i))continue;
         const fd_grid g=grid(i);
         ready=fd_halo_draw(i,odd,g.x,g.y+odd,g.w*10,g.lines,ready);
     }

@@ -1,6 +1,6 @@
 # Nightshift 0.10.1 in ares v148
 
-This folder keeps the full 0.10.1 capture. For 0.19 see [tests/console](../tests/console/README.md), [tests/console-cost](../tests/console-cost/README.md) and [research/Release-019.md](../research/Release-019.md).
+This folder keeps the full 0.10.1 capture. For 0.20 see [tests/console](../tests/console/README.md), [tests/console-cost](../tests/console-cost/README.md) and [research/Release-020.md](../research/Release-020.md).
 
 Open **RESULTS.md** for the direct Enhanced comparison. The **baseline** directory contains the published 0.10 evidence and **v0.9** the older one. **reference** contains the new 0.10.1 capture. This developer package supplies scripts, traces, test saves in hexadecimal and lossless screenshots. It excludes the game ROM, ELF, emulator executables, raw audio and console firmware.
 

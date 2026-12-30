@@ -650,7 +650,7 @@ extern player_t players[];
 extern void fd_face_none(void),R_RenderCamera(int,int),R_BeginSky(int),R_DrawSky(int);
 #include "fdsprite.h"
 extern int fd_scene_try(int);
-extern void fd_scene_store(int),fd_light_view(player_t*);
+extern void fd_scene_store(int),fd_light_begin(int),fd_light_view(player_t*);
 // Everything but sprites and grates. The CPU walks the map and clips. The RDP
 // and the RSP draw, and are still at it when this returns.
 static void fd_draw_world(int slot)
@@ -712,7 +712,7 @@ void R_RenderView (player_t* player, int bank, int banks)
 #ifdef FD_CHECK_GAPS
     if(!reused)fd_check_gaps(slot);
 #endif
-    if(!reused)fd_draw_world(slot);
+    if(!reused){fd_light_begin(slot);fd_draw_world(slot);}
 #ifdef FD_CHECK_FLOORS
     extern void fd_floor_check(void);
     fd_canvas_rest();fd_floor_check();

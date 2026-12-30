@@ -77,6 +77,7 @@ static void __attribute__((noinline)) fd_wall_window(int start,int stop,int topf
     if((v1.x<fd_capture->left && v2.x<fd_capture->left) || (v1.x>fd_capture->right && v2.x>fd_capture->right) ||
        (v1.y<fd_capture->low && v2.y<fd_capture->low) || (v1.y>fd_capture->high && v2.y>fd_capture->high))return;
     // The way along the wall, for each of its columns
+    if(!fd_line.placed)fd_line_place();
     const float length=curline->length,each=1/length,dx=(v2.x-v1.x)*each,dy=(v2.y-v1.y)*each;
     for(unsigned k=first;k<last;k++){
         int x=k*wide+mid, n=x-start;
@@ -132,12 +133,21 @@ static inline __attribute__((always_inline)) void fd_face(seg_t *seg)
     float area = fd_facing.area;
     if (area < 1/1024.f)
 	area = 1/1024.f;
-    const float k = fd_view.scale/area, depth = k*a.depth, length = seg->length;
+    const float k = fd_view.scale/area;
+    fd_line.w = k*(d.across+d.depth);
+    fd_line.dw = -k*d.depth*fd_view.pixel;
+    fd_line.k = k;
+    fd_line.placed = 0;
+}
+// Where the texture of the line lies. A third of the walls show none.
+void __attribute__((noinline)) fd_line_place(void)
+{
+    const seg_t *const seg = faced;
+    const fd_spot a = fd_facing.from;
+    const float k = fd_line.k, w = fd_line.w, dw = fd_line.dw, depth = k*a.depth, length = seg->length;
     const float start = ((seg->sidedef->textureoffset&(1024*FRACUNIT-1)) + (seg->offset_units<<FRACBITS))*(1/65536.f);
     const float from = start+1/64.f;
-    const float w = k*(d.across+d.depth), dw = -k*d.depth*fd_view.pixel;
-    fd_line.w = w;
-    fd_line.dw = dw;
+    fd_line.placed = 1;
     fd_line.u = from*w - length*(depth+k*a.across);
     fd_line.du = from*dw + length*depth*fd_view.pixel;
     fd_line.start = start;
@@ -159,6 +169,7 @@ float fd_line_column(int x)
     return along;
 }
 static void __attribute__((noinline)) fd_face_again(seg_t *seg){fd_face(seg);}
+extern void fd_light_wall(int x1,int x2,int scale,int step);
 
 //
 // R_RenderMaskedSegRange
@@ -184,7 +195,7 @@ R_RenderMaskedSegRange
     fd_wall_tone = fixedcolormap ? &fd_tone_full : fd_tones+lightnum;
 
     // find positioning
-    if (seg->linedef->flags & ML_DONTPEGBOTTOM)
+    if (seg->line_flags & ML_DONTPEGBOTTOM)
 	mid = (front->floorheight > back->floorheight ? front->floorheight : back->floorheight)
 	    + textureheight[texnum];
     else
@@ -298,7 +309,7 @@ R_StoreWallRange
 ( int	start,
   int	stop )
 {
-    if (start < 0 || start > stop || stop >= viewwidth || stop >= SCREENWIDTH)
+    if ((unsigned)start > (unsigned)stop || stop >= viewwidth)
 	return;
 
     // Always draw opaque surfaces. Beyond the deferred pool limit we
@@ -335,7 +346,7 @@ R_StoreWallRange
     ds->scalestep = scalestep;
     fd_line.first = start;
     fd_line.last = stop;
-    fd_line.begun = 0;
+    fd_line.begun = fd_line.tiers = 0;
     fd_line.light = fd_view_inverse;
     fd_line.scale = scale1;
     fd_line.step = scalestep;
@@ -352,12 +363,14 @@ R_StoreWallRange
     int silhouette = 0;
     fixed_t bsil = 0, tsil = 0;
     short *topclip = NULL, *bottomclip = NULL;
-    line_t *const line = seg->linedef;
 
     // mark the segment as visible for auto map
-    const int flags = line->flags;
-    if (!(flags & ML_MAPPED))
-	line->flags = flags | ML_MAPPED;
+    const int flags = seg->line_flags;
+    if (__builtin_expect(!(flags & SEG_MAPPED), 0))
+    {
+	seg->line_flags = flags | SEG_MAPPED;
+	seg->linedef->flags |= ML_MAPPED;
+    }
 
     if (!back)
     {
@@ -528,6 +541,7 @@ R_StoreWallRange
 	const int room_top = ROOM(stepT), room_bottom = ROOM(stepB), closed = viewheight;
 #ifdef FD_RENDER_FAST
 	if (fd_capture) fd_wall_window(start, stop, tf, stepT, bf, stepB);
+	fd_light_wall(start, stop, scale1, scalestep);
 #endif
 	fd_wall_tier(0, single, mid, worldtop, worldbottom, tf, stepT, bf, stepB);
 	if (!plane_top) plane_top = unseen;

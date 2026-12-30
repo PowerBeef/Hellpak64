@@ -13,14 +13,28 @@
 #define TEST_DATA __attribute__((section("fdtest_rodata")))
 // Two other tests visit all 100 maps, see tests/sweep. FD_ALL_MAPS plays 48
 // steps on each, FD_SWEEP looks around from many places.
-#if defined FD_ALL_MAPS || defined FD_SWEEP
+//
+// tests/fights lets a bot play: FD_FIGHTS fixed fights, FD_LIVE in the real game loop.
+#ifdef FD_LIVE
+#define FD_ALL_MAPS
+#endif
+#if defined FD_ALL_MAPS || defined FD_SWEEP || defined FD_FIGHTS
+#define FD_NO_RECORD                    // nothing to compare the pictures with
+#endif
+#ifdef FD_STEPS
+enum { TEST_STEPS=FD_STEPS };
+#elif defined FD_FIGHTS
+enum { TEST_STEPS=120 };
+#elif defined FD_NO_RECORD
 enum { TEST_STEPS=48 };
 #else
 enum { TEST_STEPS=144 };
 #endif
 typedef struct { const char *name; short mode,episode,map,pads; } test_scene;
 TEST_DATA static const test_scene test_scenes[]={
-#if defined FD_ALL_MAPS || defined FD_SWEEP
+#ifdef FD_FIGHTS
+#include "fdtest_fights.inc"
+#elif defined FD_NO_RECORD
 #include "fdtest_maps.inc"
 #else
     {"4P DM01",2,1,1,4},{"4P DM08",2,1,8,4},{"4P DM11",2,1,11,4},{"4P DM18",2,1,18,4},
@@ -32,8 +46,8 @@ typedef struct { unsigned tick,draw,wall,hand,clock,pipe,tmem; } test_step;
 typedef struct { unsigned mean[7],p95,worst,pictures,world,good; } test_total;
 // Statics outside the engine survive the reset between scenes.
 static struct { test_total total[TESTS]; test_step step[TEST_STEPS]; unsigned write_mean,write_max; int writes,scene; unsigned order[TEST_STEPS]; } *test;
-#if defined FD_ALL_MAPS || defined FD_SWEEP
-TEST_DATA static const unsigned test_expected[TESTS][TEST_STEPS];   // nothing to compare with
+#ifdef FD_NO_RECORD
+TEST_DATA static const unsigned test_expected[TESTS][TEST_STEPS];
 #else
 #include "fdtest_expected.h"
 #endif
@@ -137,7 +151,7 @@ TEST_CODE void __wrap_fd_launch(void){
     // Never taken. Keeps the launcher and game loop in the image.
     if(fd_mode<0){__real_fd_launch();__real_fd_loop();}
     if(!test){
-#if defined FD_ALL_MAPS || defined FD_SWEEP
+#ifdef FD_NO_RECORD
         test=calloc(1,sizeof *test);
 #else
         test=calloc(1,8184);   // one data cache, so later blocks keep their placement
@@ -148,15 +162,26 @@ TEST_CODE void __wrap_fd_launch(void){
         test->scene=FD_GALLERY;
 #endif
     }
+#ifdef FD_LIVE
+    while(test->scene<TESTS && test_scenes[test->scene].pads!=FD_LIVE_PLAYERS)test->scene++;
+#endif
     test_show(test->scene);
-    if(test->scene==TESTS)for(;;)wait_ms(100);
+    if(test->scene>=TESTS){
+#ifdef FD_LIVE
+        debugf("END\n");
+#endif
+        for(;;)wait_ms(100);
+    }
     const test_scene *s=test_scenes+test->scene;
     fd_mode=s->mode;fd_episode=s->episode;fd_map=s->map;fd_pads=s->pads;fd_skill=2;
     fd_continue=0;fd_bloom=1;
 }
+#if defined FD_FIGHTS || defined FD_LIVE
+#include "fdbot.inc"
+#endif
 #ifdef FD_SWEEP
 #include "fdsweep.inc"
-#else
+#elif !defined FD_LIVE
 TEST_CODE void __wrap_fd_loop(void){
     const test_scene *s=test_scenes+test->scene;
     test_total *t=test->total+test->scene;
@@ -212,6 +237,12 @@ TEST_CODE void __wrap_fd_loop(void){
             }
         }
 #endif
+#ifdef FD_FIGHTS
+        if(FD_FIGHTS<2 || test->scene>=8){
+            if(!n)bot_begin();
+            for(int i=0;i<fd_pads;i++)bot_play(i,&netcmds[i][(gametic/ticdup)%BACKUPTICS],n);
+        }
+#endif
         test_step *r=test->step+n;
         // The game step with its sounds. Mixing can also happen while drawing.
         unsigned a=TICKS_READ();
@@ -246,6 +277,18 @@ TEST_CODE void __wrap_fd_loop(void){
         r->clock=*(volatile uint32_t*)0xA4100010u&0xffffff;
         r->pipe=*(volatile uint32_t*)0xA4100018u&0xffffff;
         r->tmem=*(volatile uint32_t*)0xA410001Cu&0xffffff;
+#ifdef FD_TURNS
+        // The same moment again, first the upper and then the lower views, each time
+        // with the others from the picture before. All of them are drawn again at first,
+        // since the first picture of a place can load its textures in another order.
+        if(fd_pads>1){
+            split();fd_present_join();
+            const unsigned whole=test_picture();
+            for(fd_fresh_panes=1;fd_fresh_panes<3;fd_fresh_panes++){split();fd_present_join();}
+            fd_fresh_panes=3;
+            if(test_picture()!=whole)I_Error("Picture in two halves differs");
+        }
+#endif
 #ifdef FD_SHOTS
         // Hold the picture for a capture. Never part of a delivered image.
         if(n%FD_SHOTS==FD_SHOTS-1){wait_ms(30);debugf("SHOT,%d-%03d\n",test->scene,n);wait_ms(120);}

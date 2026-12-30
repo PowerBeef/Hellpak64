@@ -1,4 +1,4 @@
-# Hellpak 64 0.19.3 notices
+# Hellpak 64 0.20 notices
 
 Hellpak 64, called F64 Nightshift up to 0.19, is an unofficial Nintendo 64 homebrew project. It is not made, approved or endorsed by the Freedoom project. This package carries the modified sources for game initialization, controller input, local play, cartridge storage, sound and graphics, dated 30 December 2026. It builds on Linux Doom and the N64 platform port [efrenjgb/doom-n64](https://github.com/efrenjgb/doom-n64/tree/6ca49d30499a839c50a1d98d05dc188d344a7607). The starting doom-n64 source archive had SHA-256 `072d4626b6570e2f35000a2edb0f4c39533c901a6edd14c19ffe61d74010ecdc`.
 

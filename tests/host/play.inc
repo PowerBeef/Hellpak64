@@ -126,6 +126,7 @@ void fd_loop(void){
             if(fd_pads==1 && rnd()%200==0)AM_Start();
             if(automapactive && rnd()%20==0)AM_Stop();
             fd_motion_draw(rnd()%3?rnd()%256:256);
+            fd_fresh_panes=n&64?1+(n&1):3; // the upper and lower views take turns half of the time
             if(fd_pads>1)split();else D_Display();
             fd_motion_done();views+=fd_pads;
         }

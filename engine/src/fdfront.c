@@ -355,8 +355,16 @@ void fd_configure(void) {
     S_SetSfxVolume(fd_settings.sfx);
     S_SetMusicVolume(fd_settings.music);
 }
+#ifdef FD_LIVE                          // the bot of tests/fights plays
+static void bot_play(int i,ticcmd_t *c,int n);
+static int live_over(void);
+#endif
 static void command(int i,joypad_inputs_t pad,joypad_buttons_t edge,int steps_left) {
     ticcmd_t *c=&netcmds[i][gametic%BACKUPTICS];
+#ifdef FD_LIVE
+    bot_play(i,c,leveltime);
+    return;
+#endif
     memset(c,0,sizeof *c);
     joypad_buttons_t b=pad.btn;
     int speed=fd_settings.autorun != !!b.r;
@@ -527,8 +535,10 @@ static void split(void) {
     // Walk the map for each player while the RDP draws the previous view.
     fd_canvas_begin();
     for(int p=0;p<fd_pads;p++){
+        if(!fd_fresh(p))continue;
         displayplayer=p;
         fd_canvas_place(pane_left(p),pane_top(p));
+        // Always the same bank for a player: what a camera at rest keeps points there.
         R_RenderView(&players[p],p&1,2);
     }
     // The picture before this one still shows the scores.
@@ -540,13 +550,31 @@ static void split(void) {
     displayplayer=0;
     I_FinishUpdate();
 }
+// When four players fight in a large arena, their views can take the CPU more than 30 ms.
+// The upper and the lower ones then take turns: each picture draws half of them and
+// keeps the others. Every view still changes about as often, but it is on the screen
+// after half the time, and every refresh shows something new.
+#define TURNS_FROM (TICKS_PER_SECOND/1000*28)
+#define TURNS_UNTIL (TICKS_PER_SECOND/1000*24)
+static void take_turns(int play) {
+    static int effort,playing;
+    // Something else was over the last picture, or there is only one to begin with.
+    if(!play || !playing){
+        playing=play;effort=0;fd_fresh_panes=3;
+        return;
+    }
+    const int turns=fd_fresh_panes!=3;
+    effort+=((int)fd_pace_drawn(1+turns)-effort)/8;
+    if(effort>(turns?TURNS_UNTIL:TURNS_FROM))fd_fresh_panes=fd_fresh_panes==1?2:1;
+    else fd_fresh_panes=3;
+}
 static void banner(int x,int y,int w,int h) {
     data_cache_hit_writeback(bg,640*h);
     surface_t ui=surface_make(bg,FMT_RGBA16,w,h,640);
     rdpq_set_mode_copy(false);rdpq_tex_blit(&ui,x,y,NULL);
 }
 void fd_overlay(void){
-    if(fd_pads>1)for(int p=0;p<fd_pads;p++)if(players[p].health<=0)
+    if(fd_pads>1)for(int p=0;p<fd_pads;p++)if(players[p].health<=0 && fd_fresh(p))
         fd_label(0,0,respawn_width,RESPAWN_ROWS,pane_left(p)+scaledviewwidth/2-30,pane_top(p)+71);
     pixels=bg;
     char buf[60];
@@ -593,6 +621,9 @@ static int input(uint32_t deadline,int steps_left){
     joypad_buttons_t edge[4];
     joypad_inputs_t pad[4];
     fd_input_poll(deadline,fd_pads,edge,pad);
+#ifdef FD_LIVE
+    if(live_over())return 1;
+#endif
     joypad_buttons_t b=edge[0];
     missing=0;
     for(int p=0;p<fd_pads;p++)if(!joypad_is_connected(p)){missing=p+1;break;}
@@ -687,9 +718,7 @@ void fd_loop(void){
             if(inmenu||wasmenu){last=now;settled=1;break;}
             const int down=fd_pads==1 && players[0].playerstate!=PST_LIVE;
             fd_motion_step();
-            const uint32_t begun=TICKS_READ();
             FD_PHASE(tick,G_Ticker());gametic++;maketic++;settled=0;
-            fd_pace_step(TICKS_READ()-begun);
             fd_light_tick(gamestate!=GS_LEVEL);
             if(fd_pads>1){
                 int over=gameaction==ga_completed;
@@ -710,7 +739,8 @@ void fd_loop(void){
         I_SubmitSound();
         fd_pace_start();
         fd_motion_draw(settled||inmenu||paused||gamestate!=GS_LEVEL||automapactive?256:step_part(last));
-        if(fd_pads>1)split();else D_Display();
+        if(fd_pads>1){take_turns(smooth && last==now && gamestate==GS_LEVEL && !inmenu);split();}
+        else D_Display();
         fd_motion_done();
     }
 }

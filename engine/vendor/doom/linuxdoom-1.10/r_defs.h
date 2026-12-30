@@ -248,6 +248,9 @@ typedef struct
     // orientation in the same four bytes, preserving the seg stride.
     short offset_units;
     signed char axis_light;
+    // Of its line: ML_DONTPEGTOP and ML_DONTPEGBOTTOM, and SEG_MAPPED once it has
+    // ML_MAPPED. Drawing a wall then never reads the line.
+    unsigned char line_flags;
 
     float length;           // in map units. Vertices never move.
 
@@ -261,6 +264,8 @@ typedef struct
     sector_t*	backsector;
     
 } seg_t;
+enum { SEG_MAPPED = 1 };
+_Static_assert(sizeof(void*)!=4 || sizeof(seg_t)==32, "segment layout");
 
 
 
@@ -275,14 +280,15 @@ typedef struct
     short	dx;
     short	dy;
 
-    // Bounding box for each child.
-    short	bbox[2][4];
-
     // If NF_SUBSECTOR its a subsector.
     unsigned short children[2];
+    int		unused;
+
+    // Bounding box for each child, in a cache line of its own.
+    short	bbox[2][4];
     
 } node_t;
-_Static_assert(sizeof(node_t)==28, "node layout");
+_Static_assert(sizeof(node_t)==32, "node layout");
 
 
 

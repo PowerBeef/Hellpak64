@@ -36,6 +36,7 @@
 extern int fd_pads,fd_bloom;
 static boolean  initialised;
 surface_t *fd_target;                   // the picture in the works
+int fd_fresh_panes=3;                   // see fdlayout.h
 const surface_t *fd_finished;           // the newest one that is complete, for the tests
 static volatile unsigned presenting;    // the RDP still has the last picture
 // For the tests: pictures that went on the screen, and moment and view direction
@@ -254,6 +255,28 @@ static void panels(void)
     }
     rspq_block_run(block);
 }
+// The panes that this picture does not draw again, from the one before it, which is
+// complete by then. The commands stay the same for each pair of pictures.
+static void old_panes(const surface_t *from,const surface_t *to)
+{
+    static rspq_block_t *blocks[3][3][2];
+    static const surface_t *known[3];
+    int at[2];
+    for(int i=0;i<2;i++){
+        const surface_t *const s=i?to:from;
+        for(at[i]=0;at[i]<2 && known[at[i]] && known[at[i]]!=s;at[i]++);
+        known[at[i]]=s;
+    }
+    const int lower=fd_fresh_panes==1,top=fd_view_top(lower);
+    rspq_block_t **const block=&blocks[at[0]][at[1]][lower];
+    if(!*block){
+        rspq_block_begin();
+        rdpq_set_mode_copy(false);
+        rdpq_tex_blit(from,0,top,&(rdpq_blitparms_t){.t0=top,.height=FD_PANE_VIEW});
+        *block=rspq_block_end();
+    }
+    rspq_block_run(*block);
+}
 // A word over a view, from the canvas. Texels of FD_HOLE stay open.
 void fd_label(int s,int t,int w,int h,int x,int y)
 {
@@ -289,6 +312,7 @@ void I_FinishUpdate(void)
     fd_present_join();
     fd_canvas_begin();
     surface_t *const to=fd_target;
+    const surface_t *const before=fd_finished;
     fd_target=NULL;
     fd_finished=to;
     if(!active){
@@ -309,6 +333,7 @@ void I_FinishUpdate(void)
     if(fd_pads==1)fd_writeback(screens[0]+(SCREENHEIGHT-32)*SCREENWIDTH,32*SCREENWIDTH);
     rdpq_fence();
     rdpq_attach(to,NULL);
+    if(fd_pads>1 && fd_fresh_panes!=3)old_panes(before,to);
     panels();
     fd_fx_begin(to);
     FD_PHASE(overlay,fd_fx();fd_overlay());

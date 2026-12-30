@@ -191,6 +191,7 @@ void P_LoadSegs (int lump)
 	linedef = SHORT(ml->linedef);
 	ldef = &lines[linedef];
 	li->linedef = ldef;
+	li->line_flags = ldef->flags&(ML_DONTPEGTOP|ML_DONTPEGBOTTOM);
 	side = SHORT(ml->side);
 	li->sidedef = &sides[ldef->sidenum[side]];
 	li->frontsector = sides[ldef->sidenum[side]].sector;
@@ -279,7 +280,8 @@ void P_LoadNodes (int lump)
     node_t*	no;
 	
     numnodes = W_LumpLength (lump) / sizeof(mapnode_t);
-    nodes = Z_Malloc (numnodes*sizeof(node_t),PU_LEVEL,0);	
+    // On cache lines, as with lines
+    nodes = (node_t*)(((unsigned)Z_Malloc (numnodes*sizeof(node_t)+15,PU_LEVEL,0)+15)&~15u);
     data = W_CacheLumpNum (lump,PU_STATIC);
 	
     mn = (mapnode_t *)data;

@@ -23,6 +23,9 @@ int fd_input_turning(int pad,uint32_t age,int *turn){
     const int valid=turning[pad].valid;
     *turn=fd_turn_since(turning+pad,TICKS_READ(),age)/step_ticks();
     enable_interrupts();
+#ifdef FD_LIVE
+    return 0;                           // the bot has no stick
+#endif
     return valid;
 }
 int fd_input_turn(int pad,int steps_left,int *turn){

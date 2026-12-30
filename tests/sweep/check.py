@@ -20,11 +20,11 @@ if sys.argv[1:2]==['--same']:
     differ=[k for k in a if a[k]!=b.get(k)]
     print(len(a),'pictures,',len(differ),'differ')
     raise SystemExit(len(a)!=4800 or len(b)!=4800 or bool(differ))
-maps=list(csv.DictReader(open(HERE/'0.19-maps.csv')))
+maps=list(csv.DictReader(open(HERE/'0.20-maps.csv')))
 assert len(maps)==4800 and len({r['map'] for r in maps})==100
-other=list(csv.DictReader(open(HERE/'0.19-maps-gopher64.csv')))
+other=list(csv.DictReader(open(HERE/'0.20-maps-gopher64.csv')))
 assert [(r['map'],r['step'],r['picture'],r['world']) for r in maps]==[(r['map'],r['step'],r['picture'],r['world']) for r in other]
-views=list(csv.DictReader(open(HERE/'0.19-views.csv')))
+views=list(csv.DictReader(open(HERE/'0.20-views.csv')))
 assert len({r['map'] for r in views})==100
 for k,n in ROOM.items():
     most=max(int(r[k]) for r in views);assert most<n,(k,most)

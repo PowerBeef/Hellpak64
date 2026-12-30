@@ -7,22 +7,23 @@ The VR4300 has a direct-mapped instruction cache (16 KiB) and data cache (8 KiB)
 ```sh
 # 1. An ares that records memory accesses. Apply ares-trace.patch to the ares
 #    sources in ares/ares, then rebuild the runner there.
-# 2. Record the console test. Every 29th picture is written to trace.bin.
-make -C engine TEST=1
+# 2. Record the console test and fights (tests/fights). Every 29th picture is
+#    written to trace.bin.
+make -C engine TEST=1 N64_EXTRA_CFLAGS=-DFD_FIGHTS=2
 sym() { mips64-elf-nm engine/build-test/F64-test.elf | awk -v s=$1 '$3==s{print $1;exit}'; }
 ROM=engine/F64-test.z64 SERIAL=1 PROF=prof.bin PROF_TRACE=trace.bin \
-  PROF_START=$(sym G_Ticker) PROF_STOP=$(sym test_picture) ares/runner engine/F64-test.z64 out 7200 0
-# 3. Choose the positions. Nine minutes each are enough.
+  PROF_START=$(sym P_Ticker) PROF_STOP=$(sym test_picture) ares/runner engine/F64-test.z64 out 9000 0
+# 3. Choose the positions. The longer, the better: 0.20 took forty minutes.
 cd engine/tools/layout
 gcc -O3 -march=native -o code code.c -lm && gcc -O3 -march=native -o data data.c -lm
 python3 sections.py ../../build-test/F64-test.map > functions.txt
 python3 variables.py ../../build-test/F64-test.map trace.bin variables
-EVERY=2 PAGES=9 LAM=60 ./code trace.bin functions.txt 540 1 code.txt
-EVERY=2 LAM=30 NOSTACK=1 ./data trace.bin variables 540 1 data.txt
+EVERY=1 PAGES=9 LAM=60 ./code trace.bin functions.txt 2400 1 code.txt
+EVERY=1 LAM=30 NOSTACK=1 ./data trace.bin variables 2400 1 data.txt
 # 4. Write the linker includes and check a build.
 python3 layout.py functions.txt code.txt variables.json data.txt ../../layout ../../build-test/F64-test.map
 ```
 
 `layout.py` needs NumPy and SciPy. It fills the gaps between positions with functions and variables that are rarely used.
 
-The memory traces come from the eight scenes of the console test. Check a new placement on other maps too. The gain of the current one is just as large on eight maps that it never saw. See `research/Release-011.md`.
+The memory traces come from the eight scenes of the console test and twelve fights. Check a new placement on other maps too. The gain of the first one was just as large on eight maps that it never saw. See `research/Release-011.md`.

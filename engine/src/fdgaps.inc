@@ -33,7 +33,7 @@ static void fd_check_gaps(int slot)
     gap_views++;gap_pixels+=viewheight*(viewwidth<<detailshift)*2;gap_bad+=found;
     if(found)debugf("GAPS,%d pixels in view %d, first %d %d, at %d %d %d angle %u, total %u of %u in %u views\n",
         found,slot,fx,fy,viewx>>16,viewy>>16,viewz>>16,viewangle>>16,gap_bad,gap_pixels,gap_views);
-    else if(!(gap_views%500))debugf("GAPS,none, total %u of %u in %u views\n",gap_bad,gap_pixels,gap_views);
+    else if(!(gap_views%48))debugf("GAPS,none, total %u of %u in %u views\n",gap_bad,gap_pixels,gap_views);
     validcount++;
     fd_sky_last[slot]=sky;
     R_ClearSprites();

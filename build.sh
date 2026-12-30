@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Install the pinned RealityDevKit locally, or use the active N64_INST.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd -P "$(dirname "$0")"          # a link to the folder would end up in the symbols
 case "${1:-}" in
   ""|--from-wads) ;;
   -h|--help) echo 'Usage: bash build.sh [--from-wads]'; exit 0 ;;

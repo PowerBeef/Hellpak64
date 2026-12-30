@@ -8,6 +8,7 @@ before="$(state)"
 bash host.sh
 python3 -B tests/console/check.py
 python3 -B tests/sweep/check.py
+python3 -B tests/fights/check.py
 python3 -B ares/verify.py
 # Archived evidence for 0.9 and 0.10
 python3 -B tests/replay/check.py

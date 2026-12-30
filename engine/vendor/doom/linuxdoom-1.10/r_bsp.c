@@ -369,10 +369,8 @@ static inline __attribute__((always_inline)) boolean fd_ahead(float depth, float
 #define TURN_Y(v) (float)(int)(((unsigned)(v).y<<FRACBITS)-vy)
 // All lines of a subsector. Neighbors share a vertex most of the time, so its place
 // and column stay for the next one.
-static inline __attribute__((always_inline)) void R_AddLines (seg_t *line, int count)
+static inline __attribute__((always_inline)) void R_AddLines (seg_t *line, int count, const fd_eye eye, const unsigned vx, const unsigned vy)
 {
-    const fd_eye eye = fd_view;
-    const unsigned vx = viewx, vy = viewy;
     float depth1 = 0, across1 = 0;
     int column1 = -1, known = ~line->v1.both;
 
@@ -430,56 +428,44 @@ static inline __attribute__((always_inline)) void R_AddLines (seg_t *line, int c
 // Returns true
 //  if some part of the bbox might be visible.
 //
-int	checkcoord[12][4] =
+static inline __attribute__((always_inline)) boolean R_CheckBBox (const short *bspcoord, const fd_eye eye, const int vx, const int vy)
 {
-    {3,0,2,1},
-    {3,0,2,0},
-    {3,1,2,0},
-    {0},
-    {2,0,2,1},
-    {0,0,0,0},
-    {3,1,3,0},
-    {0},
-    {2,0,3,1},
-    {2,1,3,1},
-    {2,1,3,0}
-};
-
-
-boolean R_CheckBBox (const short*	bspcoord)
-{
-    int			boxx;
-    int			boxy;
-    int			boxpos;
-
-    cliprange_t*	start;
-
-    int			sx1;
-    int			sx2;
-    
     // Find the corners of the box
     // that define the edges from current viewpoint.
-    if (viewx <= (bspcoord[BOXLEFT]*FRACUNIT))
-	boxx = 0;
-    else if (viewx < (bspcoord[BOXRIGHT]*FRACUNIT))
-	boxx = 1;
+    const int x0 = bspcoord[BOXLEFT]*FRACUNIT, x1 = bspcoord[BOXRIGHT]*FRACUNIT;
+    const int y0 = bspcoord[BOXBOTTOM]*FRACUNIT, y1 = bspcoord[BOXTOP]*FRACUNIT;
+    int ax, ay, bx, by;
+    if (vy >= y1)
+    {
+	ax = x1; bx = x0;
+	ay = vx > x0 && vx >= x1 ? y0 : y1;
+	by = vx <= x0 ? y0 : y1;
+    }
+    else if (vy > y0)
+    {
+	if (vx <= x0)
+	{
+	    ax = bx = x0; ay = y1; by = y0;
+	}
+	else if (vx < x1)
+	    return true;
+	else
+	{
+	    ax = bx = x1; ay = y0; by = y1;
+	}
+    }
     else
-	boxx = 2;
-		
-    if (viewy >= (bspcoord[BOXTOP]*FRACUNIT))
-	boxy = 0;
-    else if (viewy > (bspcoord[BOXBOTTOM]*FRACUNIT))
-	boxy = 1;
-    else
-	boxy = 2;
-		
-    boxpos = (boxy<<2)+boxx;
-    if (boxpos == 5)
-	return true;
-	
-    const int *corner = checkcoord[boxpos];
-    const fd_spot a = fd_turn((unsigned)(bspcoord[corner[0]]*FRACUNIT)-viewx, (unsigned)(bspcoord[corner[1]]*FRACUNIT)-viewy);
-    const fd_spot b = fd_turn((unsigned)(bspcoord[corner[2]]*FRACUNIT)-viewx, (unsigned)(bspcoord[corner[3]]*FRACUNIT)-viewy);
+    {
+	ax = x0; bx = x1;
+	ay = vx <= x0 ? y1 : y0;
+	by = vx > x0 && vx >= x1 ? y1 : y0;
+    }
+#define TURN(name, px, py) \
+    const float name##_x = (float)(int)((unsigned)(px)-(unsigned)vx), name##_y = (float)(int)((unsigned)(py)-(unsigned)vy); \
+    const fd_spot name = {name##_x*eye.depth_x+name##_y*eye.depth_y, name##_x*eye.across_x+name##_y*eye.across_y}
+    TURN(a, ax, ay);
+    TURN(b, bx, by);
+#undef TURN
 
     // Sitting on a line?
     const float area = a.depth*b.across - b.depth*a.across;
@@ -488,52 +474,49 @@ boolean R_CheckBBox (const short*	bspcoord)
 
     // A little wider than the box, so that rounding never hides a line that
     // touches its border.
-    const float wide = 1+1/512.f;
-    const boolean left = a.depth > 0 && a.across <= a.depth*wide && a.across >= -a.depth*wide;
-    const boolean right = b.depth > 0 && b.across <= b.depth*wide && b.across >= -b.depth*wide;
+    const float wide = 1+1/512.f, widea = a.depth*wide, wideb = b.depth*wide;
+    const boolean left = a.depth > 0 && a.across <= widea && a.across >= -widea;
+    const boolean right = b.depth > 0 && b.across <= wideb && b.across >= -wideb;
     if (!left && !right && (a.across >= 0 || b.across <= 0))
 	return false;
     // The outside occluders grow monotonically. Is the box behind one of them? This
     // and the next question need no division.
-    const float half = fd_view.half;
-    if (right && half*b.across <= (solidsegs[0].last+1-1/128.f-half)*b.depth)
+    const float half = eye.half;
+    const int first = solidsegs[0].last+1;
+    cliprange_t *const end = newend;
+    const int last = end[-1].first;
+    if (right && half*b.across <= ((float)first-1/128.f-half)*b.depth)
 	return false;
-    if (left && half*a.across > (newend[-1].first-1+1/128.f-half)*a.depth)
+    if (left && half*a.across > ((float)(last-1)+1/128.f-half)*a.depth)
 	return false;
     // Inside of a single opening, everything that is wider than a column shows.
-    if (newend == solidsegs+2 && !(left && right && half*area < (1+1/32.f)*a.depth*b.depth))
+    if (end == solidsegs+2 && !(left && right && half*area < (1+1/32.f)*a.depth*b.depth))
 	return true;
-    sx1 = 0;
-    sx2 = viewwidth;
+    int sx1 = 0, sx2 = viewwidth;
     if (left)
-	sx1 = fd_up(fd_view.half - 1/128.f + fd_view.half*a.across/a.depth);
+    {
+	sx1 = fd_up(half - 1/128.f + half*a.across/a.depth);
+	if (sx1 < 0)
+	    sx1 = 0;
+    }
     if (right)
     {
-	const int x = fd_up(fd_view.half + 1/128.f + fd_view.half*b.across/b.depth);
+	const int x = fd_up(half + 1/128.f + half*b.across/b.depth);
 	if (x < sx2) sx2 = x;
     }
-    if (sx1 < 0)
-	sx1 = 0;
 
     // Does not cross a pixel.
     if (sx1 >= sx2)
 	return false;
-    if (sx2 <= solidsegs[0].last+1 || sx1 >= newend[-1].first) return false;
-    if (newend == solidsegs+2) return true;
+    if (sx2 <= first || sx1 >= last) return false;
+    if (end == solidsegs+2) return true;
     sx2--;
-	
-    start = solidsegs;
+
+    const cliprange_t *start = solidsegs;
     while (start->last < sx2)
 	start++;
-    
-    if (sx1 >= start->first
-	&& sx2 <= start->last)
-    {
-	// The clippost contains the new span.
-	return false;
-    }
-
-    return true;
+    // Does one range cover all of it?
+    return !(sx1 >= start->first && sx2 <= start->last);
 }
 
 
@@ -544,6 +527,9 @@ boolean R_CheckBBox (const short*	bspcoord)
 // Add sprites of things in sector.
 // Draw one or more line segments.
 //
+enum { CROWDS=1024 };
+static sector_t *crowded[CROWDS] VIEW_DATA;     // seen in this view, with things in them
+static int crowds;
 static void R_VisitSector(void)
 {
 #ifdef FD_RENDER_FAST
@@ -580,78 +566,87 @@ static void R_VisitSector(void)
 #ifdef FD_RENDER_FAST
     *pair=(base_planes_t){frontsector,view_stamp,floorplane,ceilingplane};
 #endif
-    R_AddSprites (frontsector);	
-
+    // Things wait for the end of the walk, so that their code does not push that of
+    // the walls out of the instruction cache.
+    if (frontsector->validcount != validcount)
+    {
+	if (crowds == CROWDS)
+	    R_AddSprites (frontsector);
+	else
+	{
+	    frontsector->validcount = validcount;
+	    if (frontsector->thinglist)
+		crowded[crowds++] = frontsector;
+	}
+    }
 }
-void R_Subsector (int num)
-{
-    int			count;
-    seg_t*		line;
-    subsector_t*	sub;
-	
-#ifdef RANGECHECK
-    if (num>=numsubsectors)
-	I_Error ("R_Subsector: ss %i with numss = %i",
-		 num,
-		 numsubsectors);
-#endif
-
-    sscount++;
-    sub = &subsectors[num];
-    frontsector = sub->sector;
-    count = sub->numlines;
-    line = &segs[sub->firstline];
-
-#ifdef FD_RENDER_FAST
-    if(recording) record_projection(frontsector,0,0);
-#endif
-    R_VisitSector();
-    R_AddLines(line, count);
-}
-
 
 
 
 //
 // RenderBSPNode
-// Renders all subsectors below a given node,
-//  traversing subtree recursively.
+// Renders all subsectors below a given node, front to back.
 // Just call with BSP root.
-void R_RenderBSPNode (int bspnum)
+//
+// The far sides that are still to come wait in a list. As calls within calls, the walk
+// took 80 bytes of stack for each level, and its place there went up and down through
+// a quarter of the data cache.
+enum { DEEPEST=96 };                    // 57 in the maps of Freedoom
+typedef struct { const short *box; int node; } far_side_t;
+static far_side_t far_sides[DEEPEST] VIEW_DATA;
+void R_RenderBSPNode (int node)
 {
-    node_t*	bsp;
-    int		side;
+    far_side_t *top = far_sides;
+    const fd_eye eye = fd_view;
+    const int vx = viewx, vy = viewy;
 
-    // Found a subsector?
-    if (bspnum & NF_SUBSECTOR)
+    for (;;)
     {
-	if (bspnum == -1)			
-	    R_Subsector (0);
-	else
-	    R_Subsector (bspnum&(~NF_SUBSECTOR));
-	return;
+	while (!(node & NF_SUBSECTOR))
+	{
+	    // Decide which side the view point is on.
+	    // Axis-aligned partitions need only one coordinate. Preserve Doom's
+	    // exact on-partition tie rule. Diagonal partitions still use the
+	    // complete signed fixed-point routine.
+	    const node_t *const bsp = nodes+node;
+	    const int dx = bsp->dx, dy = bsp->dy;
+	    int side;
+	    if (!dx)
+		side = vx <= bsp->x*FRACUNIT ? dy > 0 : dy < 0;
+	    else if (!dy)
+		side = vy <= bsp->y*FRACUNIT ? dx < 0 : dx > 0;
+	    else
+		side = R_PointOnSide (vx, vy, (node_t*)bsp);
+	    // Recursively divide front space, and possibly divide back space.
+	    if (top < far_sides+DEEPEST)
+		*top++ = (far_side_t){bsp->bbox[side^1], bsp->children[side^1]};
+	    node = bsp->children[side];
+	}
+
+	//
+	// A subsector: determine floor/ceiling planes, add sprites of things in
+	// sector and draw one or more line segments.
+	//
+	{
+	    const subsector_t *const sub = subsectors+(node == -1 ? 0 : node&~NF_SUBSECTOR);
+	    sscount++;
+	    frontsector = sub->sector;
+#ifdef FD_RENDER_FAST
+	    if (recording) record_projection(frontsector,0,0);
+#endif
+	    R_VisitSector ();
+	    R_AddLines (segs+sub->firstline, sub->numlines, eye, vx, vy);
+	}
+
+	do
+	{
+	    // The sentinels coalesce when every screen column is occluded.
+	    if (top == far_sides || newend == solidsegs+1)
+		return;
+	    top--;
+	} while (!R_CheckBBox (top->box, eye, vx, vy));
+	node = top->node;
     }
-		
-    bsp = &nodes[bspnum];
-    
-    // Decide which side the view point is on.
-    // Axis-aligned partitions need only one coordinate. Preserve Doom's
-    // exact on-partition tie rule. Diagonal partitions still use the
-    // complete signed fixed-point routine.
-    if(!(bsp->dx*FRACUNIT))
-        side=viewx<=(bsp->x*FRACUNIT) ? (bsp->dy*FRACUNIT)>0 : (bsp->dy*FRACUNIT)<0;
-    else if(!(bsp->dy*FRACUNIT))
-        side=viewy<=(bsp->y*FRACUNIT) ? (bsp->dx*FRACUNIT)<0 : (bsp->dx*FRACUNIT)>0;
-    else
-        side=R_PointOnSide(viewx,viewy,bsp);
-
-    // Recursively divide front space.
-    R_RenderBSPNode (bsp->children[side]); 
-
-    // Possibly divide back space.
-    // The sentinels coalesce when every screen column is occluded.
-    if (newend != solidsegs + 1 && R_CheckBBox (bsp->bbox[side^1]))	
-	R_RenderBSPNode (bsp->children[side^1]);
 }
 
 
@@ -661,7 +656,7 @@ void R_RenderBSPNode (int bspnum)
 // The first moving frame pays only a key check. BSP visibility depends
 // on horizontal position and FOV, and on which portals are closed.
 // Eye height, weapons, actors and dynamic lights are evaluated every view.
-void R_RenderCamera(int root,int slot)
+static void walk(int root,int slot)
 {
     fd_camera_t *c=&cameras[slot];
     if(c->width==viewwidth && c->yaw==viewangle &&
@@ -689,5 +684,11 @@ void R_RenderCamera(int root,int slot)
     }
     R_RenderBSPNode(root);
     recording=NULL;
+}
+void R_RenderCamera(int root,int slot)
+{
+    crowds=0;
+    walk(root,slot);
+    for(int i=0;i<crowds;i++)R_ProjectThings(crowded[i]);
 }
 #endif

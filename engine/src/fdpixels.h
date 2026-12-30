@@ -13,8 +13,12 @@ typedef struct {
     int begun,parted,limited,light,first,last,scale,step;
     float start,length;                  // the line's own texture columns
     int pair;                            // 1 if a column has two pixels, 0 if one
+    float k;                             // see fd_face in r_segs.c
+    int placed;                          // u, du, far, start and length are known
+    int tiers;                           // 1 for the first part of the wall, 2 for the second
 } fd_line_t;
 extern fd_line_t fd_line;
+void fd_line_place(void);                // before the first use of those
 float fd_line_column(int x);             // at pixel x, before rounding
 // One of the two parts of a wall, above (0) or below an opening. A wall without one
 // is the first part. Mid is where its texture begins, upper and lowest are its ends,

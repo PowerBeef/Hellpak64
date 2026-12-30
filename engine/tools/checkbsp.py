@@ -24,21 +24,22 @@ typedef unsigned char byte;
 typedef struct {int first,last;} cliprange_t;
 cliprange_t solidsegs[2],*newend=solidsegs+2;
 typedef int visplane_t;
-typedef struct {int floorheight,ceilingheight,floorpic,ceilingpic,lightlevel,stamp;} sector_t;
+typedef struct {int floorheight,ceilingheight,floorpic,ceilingpic,lightlevel,validcount;void *thinglist;} sector_t;
 sector_t sectors[96],*frontsector;
 visplane_t *floorplane,*ceilingplane,planes[32],skip;
-int viewz=10,skyflatnum=9,lookups=0,visits=0,drawn=0,low=0,high=0;
+int viewz=10,skyflatnum=9,lookups=0,drawn=0,low=0,high=0;
 unsigned view_stamp;
 #define VIEW_DATA
 visplane_t *R_FindPlane(int h,int p,int l) {
     lookups++;
     return l>=8 ? &skip : planes+((h+p+l)&31);
 }
-void R_AddSprites(sector_t *s) {if(s->stamp!=view_stamp){visits++;s->stamp=view_stamp;}}
+int validcount;
+void R_AddSprites(sector_t *s) {assert(0);}
 void R_StoreWallRange(int a,int b) {drawn++;low=a;high=b;}
 '''
 code+=bsp[bsp.index('enum { BASE_PLANE_SLOTS'):bsp.index('static base_planes_t base_planes')]+ 'static base_planes_t base_planes[BASE_PLANE_SLOTS];\n'
-code+=fn(bsp,'static void R_VisitSector(void)')
+code+=part(bsp,'enum { CROWDS=','static void R_VisitSector(void)')+fn(bsp,'static void R_VisitSector(void)')
 i=bsp.index('    if (newend==solidsegs+2)');j=bsp.index('#endif',i)
 code+='void clip(int x1,int x2){\n'+bsp[i:j]+'}\n'
 code+=r'''
@@ -61,7 +62,7 @@ static void R_ClassifyLine(seg_t *l,int a,int b){assert(l==curline && l==fd_faci
 '''
 code+=fn(main,'void fd_view_setup (void)')
 code+=part(bsp,'// Between the two edges of the screen.','//\n// R_CheckBBox\n')
-code+=part(bsp,'int\tcheckcoord[12][4]','//\n// R_Subsector\n')
+code+=part(bsp,'static inline __attribute__((always_inline)) boolean R_CheckBBox','//\n// R_Subsector\n')
 code+=r'''
 static double real_column(vertex_t v){
     const double t=(int)viewangle*(M_PI/2147483648.),x=(double)v.x-viewx,y=(double)v.y-viewy;
@@ -92,7 +93,7 @@ static void projection(void){
     }
     for(int i=0;i<n;i++){ring[i].v1=POINT(v[i]);ring[i].v2=POINT(v[(i+1)%n]);got1[i]=got2[i]=0;}
     // All at once, so that neighbors share what is known of their corner
-    if(valid)R_AddLines(ring,n);
+    if(valid)R_AddLines(ring,n,fd_view,viewx,viewy);
     for(int i=0;i<n && valid;i++){
         const int l=got1[i],h=got2[i];
         for(int x=l;x<h;x++)seen[x]++;
@@ -110,12 +111,12 @@ static void projection(void){
     for(int k=0;k<20;k++){
         const int far=1<<range(3,12),cx=(viewx>>16)+range(-far,far),cy=(viewy>>16)+range(-far,far),w=range(0,far/2),h=range(0,far/2);
         const short box[4]={cy+h,cy-h,cx-w,cx+w};
-        const int open=R_CheckBBox(box);
+        const int open=R_CheckBBox(box,fd_view,viewx,viewy);
         for(int j=0;j<8;j++){
             vertex_t a={range(cx-w,cx+w)*65536,range(cy-h,cy+h)*65536},b={range(cx-w,cx+w)*65536,range(cy-h,cy+h)*65536};
             if(j<4){a.x=box[2+(j&1)]*65536;b.x=box[2+(j&1)]*65536;}
             ring[0]=(seg_t){POINT(a),POINT(b)};
-            got1[0]=got2[0]=0;R_AddLines(ring,1);
+            got1[0]=got2[0]=0;R_AddLines(ring,1,fd_view,viewx,viewy);
             assert(got1[0]>=got2[0] || open);
         }
         boxes++;hidden+=!open;
@@ -134,8 +135,8 @@ int main(void) {
         assert(drawn==1 && low==(a>l?a:l) && high==(b<h?b:h));
     }
     for(view_stamp=1;view_stamp<=400;view_stamp++) {
-        int before=visits;
-        for(int i=0;i<96;i++)sectors[i]=(sector_t){next()%20,next()%20,next()%10,next()%10,next()%16,0};
+        crowds=0;validcount=view_stamp;
+        for(int i=0;i<96;i++)sectors[i]=(sector_t){next()%20,next()%20,next()%10,next()%10,next()%16,0,i%3?sectors:NULL};
         for(int i=0;i<720;i++) {
             sector_t *s=frontsector=sectors+(i<96?i:next()%96);
             visplane_t *f=s->floorheight<viewz?R_FindPlane(s->floorheight,s->floorpic,s->floorpic==skyflatnum?-1:s->lightlevel):NULL;
@@ -145,7 +146,9 @@ int main(void) {
             int look=lookups;R_VisitSector();
             assert(floorplane==f && ceilingplane==c && lookups==look);
         }
-        assert(visits==before+96);
+        // Each sector with things once, in the order of the first visit
+        assert(crowds==64);
+        for(int i=0;i<crowds;i++)assert(crowded[i]==sectors+i/2*3+1+i%2);
     }
     puts("PASS 200000 clipped windows, 288000 sector pairs with split, overflow and collision controls");
 }

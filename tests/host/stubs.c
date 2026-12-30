@@ -67,7 +67,7 @@ void fd_model(unsigned f){}
 void __real_joybus_exec_async(const void *a,joybus_callback_t c,void *d){}
 void fd_writeback(const void *p,unsigned n){static volatile byte s;for(unsigned i=0;i<n;i+=4)s^=((const byte*)p)[i];if(n)s^=((const byte*)p)[n-1];}
 void I_FinishUpdate(void){static volatile byte s;for(int i=0;i<64000;i+=7)s^=screens[0][i];fd_canvas_begin();if(gamestate==GS_LEVEL&&!automapactive){fd_fx_begin(fd_target);fd_fx();}fd_target=NULL;fd_finished=&scr;fd_overlay();}
-void fd_pace_init(void){}void fd_pace_start(void){}void fd_pace_output(void){}void fd_pace_done(void){}void fd_pace_step(uint32_t t){}int fd_pace_next(int l,int h){return gametic;}int64_t fd_pace_clock(void){return gametic*256;}uint32_t fd_pace_delay(void){return 0;}void fd_pace_view(void){}
+void fd_pace_init(void){}void fd_pace_start(void){}void fd_pace_output(void){}void fd_pace_done(void){}uint32_t fd_pace_drawn(int n){return 0;}int fd_fresh_panes=3;int fd_pace_next(int l,int h){return gametic;}int64_t fd_pace_clock(void){return gametic*256;}uint32_t fd_pace_delay(void){return 0;}void fd_pace_view(void){}
 uint32_t n64_audio_ticks;
 surface_t *rdpq_get_attached(void){return &scr;}
 void rdpq_set_color_image(const surface_t *s){}

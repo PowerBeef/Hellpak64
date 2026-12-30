@@ -269,7 +269,7 @@ static void __attribute__((noinline)) prepare(sheet *s,const wall_line *l,const 
     fd_wall_sheet *const o=(fd_wall_sheet*)batch.p;
     const float dw=l->dw,du=l->du,w=l->w+x0*dw,u=l->u+x0*du,last=w+(x1-1-x0)*dw;
     const int shift=4+2*level,back=du*w<u*dw,number=down(u/w*sizes[level].part);
-    FD_CLAIM(o);FD_CLAIM((byte*)o+16);FD_CLAIM((byte*)o+32);FD_CLAIM((byte*)o+48);FD_CLAIM((byte*)o+64);
+    FD_CLAIM(o);FD_CLAIM((byte*)o+16);FD_CLAIM((byte*)o+32);FD_CLAIM((byte*)o+64);
     batch.p+=SHEET_BYTES/4;shown=s;
     s->head=o;s->w=w;s->dw=dw;s->u=u;s->du=du;s->span=sizes[level].span;
     s->start=x0;s->stop=x1;s->number=number;s->back=back;s->shift=shift;s->most=SHEET_PAGES>>2*level;
@@ -289,7 +289,9 @@ static void __attribute__((noinline)) prepare(sheet *s,const wall_line *l,const 
     else{o->x=x0&~pair;o->dw=o->dt=o->dtone=0;}
     o->level=level;o->power=145-size;o->light=light;o->back=back;
     const int place=(x0>>pair)-fd_line.first,twice=1-pair;     // steps for two pixels
-    for(int i=0;i<2;i++){
+    // A part that does not show keeps what was there. The RSP never looks at it.
+    for(int i=0;i<2;i++)if(fd_line.tiers>>i&1){
+        if(i)FD_CLAIM((byte*)o+48);
         o->edge[i].top=t[i].edge.top+place*t[i].edge.topstep;o->edge[i].topstep=t[i].edge.topstep<<twice;
         o->edge[i].bottom=t[i].edge.bottom+place*t[i].edge.bottomstep;o->edge[i].bottomstep=t[i].edge.bottomstep<<twice;
         o->mid[i]=t[i].mid;
@@ -390,6 +392,7 @@ static int __attribute__((noinline)) stretch(sheet *s,const fd_tier *t,const fd_
 void fd_wall_tier(int lower,int tex,fixed_t mid,fixed_t upper,fixed_t lowest,int top,int topstep,int bottom,int bottomstep)
 {
     fd_tier *const t=tiers+lower;
+    fd_line.tiers|=1<<lower;
     // The texture repeats after 128 texels, and the RDP knows 1,024 to either
     // side. Count from the repetition at the upper edge. Walls higher than
     // 880 units use both sides, and the few beyond 1,900 start at the eye.
@@ -536,6 +539,7 @@ static void __attribute__((noinline)) run_parts(const fd_tier *t,const fd_run *r
 // The first range of a wall
 static void __attribute__((noinline)) begin(void)
 {
+    if(!fd_line.placed)fd_line_place();
     const fd_tone *const l=fd_wall_tone;
     const int from=fd_line.first<<fd_line.pair,to=fd_line.last+1<<fd_line.pair;
     const float w=fd_line.w+from*fd_line.dw,last=fd_line.w+(to-1)*fd_line.dw;
@@ -571,7 +575,7 @@ void fd_wall_grate(const drawseg_t *ds,int x1,int x2,int tex,fixed_t mid)
     fd_line.first=x1;fd_line.last=x2;
     fd_line.scale=ds->scale1+(x1-ds->x1)*ds->scalestep;
     fd_line.step=ds->scalestep;
-    fd_line.begun=0;fd_line.light=FD_LUT_SPRITES+fd_view_inverse;
+    fd_line.begun=fd_line.tiers=0;fd_line.light=FD_LUT_SPRITES+fd_view_inverse;
     const fixed_t height=textureheight[tex]<128*FRACUNIT?textureheight[tex]:128*FRACUNIT;
     const float rows=fd_line.scale*(FD_TALL/65536.f/16),step=fd_line.step*(FD_TALL/65536.f/16);
     // So that the lines fit 20.12, as in R_StoreWallRange
@@ -641,6 +645,7 @@ static void __attribute__((noinline)) sky_setup(void)
 void fd_wall_sky(int x0,int x1,int y0,int y1)
 {
     if(!sky_count)sky_setup();
+    fd_line.tiers=1;
     const fd_run run={.above=y0,.below=y1};
     const int from=x0<<fd_line.pair,to=x1+1<<fd_line.pair;
     part.stop=0;

@@ -36,10 +36,10 @@ touch ares/ares/n64/n64.cpp && make
 ```sh
 ROM=F64-test.z64 WATCH=gametic.sym PADS=4 SERIAL=1 CAL=1 ./runner F64-test.z64 out 9500 0 2> out/run.log
 python3 tests/console-cost/report.py out/run.log
-CAL=1 python3 range.py Hellpak64-0.19.3.z64 F64.elf live
+CAL=1 python3 range.py Hellpak64-0.20.z64 F64.elf live
 python3 tests/ranges/pace.py live
 ```
 
 `tests/ranges/lag.py` measures the time from the pads to the screen in the same scenes. It needs an image built with `N64_EXTRA_CFLAGS=-DFD_LAG`. `lag.csv` has its results.
 
-`0.11.csv` to `0.19.csv` hold the steps of the console test as `report.py` prints them. The live scenes are in `tests/ranges/*-costs.csv` and `pace.csv`.
+`0.11.csv` to `0.20.csv` hold the steps of the console test as `report.py` prints them. The live scenes are in `tests/ranges/*-costs.csv` and `pace.csv`.

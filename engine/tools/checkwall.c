@@ -51,7 +51,9 @@ static unsigned state=20261227;
 static unsigned rnd(void){state^=state<<13;state^=state>>17;return state^=state<<5;}
 static int range(int a,int b){return a+rnd()%(b-a+1);}
 void I_Error(char *f,...){fprintf(stderr,"%s\n",f);abort();}
-void R_AddSprites(sector_t *s){}
+void R_AddSprites(sector_t *s){}void R_ProjectThings(sector_t *s){}
+int R_PointOnSide(fixed_t x,fixed_t y,node_t *n){return 0;}
+void fd_light_wall(int a,int b,int scale,int step){}
 void fd_sprite_reset(void){}
 static byte dresses[768];byte *translationtables=dresses;
 void fd_floor_reset(void){}void fd_floor_begin(void){}void fd_floor_done(void){}
@@ -59,7 +61,7 @@ void fd_floor_plane(const byte *t,int a,int b,fixed_t h,int f,int l){}
 int fd_scene_armed(int s){return 0;}
 void I_IdleSound(void){}
 int R_CheckTextureNumForName(char *n){return !strcmp(n,"SFALL2")?5:!strcmp(n,"FIREBLU1")?6:-1;}
-extern void R_Subsector(int),R_ClearClipSegs(void),R_ClearDrawSegs(void),R_ClearPlanes(void),R_BeginSky(int),R_DrawSky(int),fd_face_none(void);
+extern void R_RenderBSPNode(int),R_ClearClipSegs(void),R_ClearDrawSegs(void),R_ClearPlanes(void),R_BeginSky(int),R_DrawSky(int),fd_face_none(void);
 extern int viewangletox[];int viewangletox[FINEANGLES/2];fixed_t rw_distance;
 int firstflat;
 int fd_bloom;
@@ -364,13 +366,13 @@ static void add_wall(int bank)
     const int solid=rnd()%3==0;
     if(!solid)side.midtexture=rnd()%6?0:side.midtexture;
     line.flags=rnd()&(ML_DONTPEGTOP|ML_DONTPEGBOTTOM);line.sidenum[0]=0;line.sidenum[1]=-1;
-    the_seg=(seg_t){.v1={{va.x>>16,va.y>>16}},.v2={{vb.x>>16,vb.y>>16}},.length=hypot((vb.x-va.x)/65536.,(vb.y-va.y)/65536.),.offset_units=range(0,500),.axis_light=range(-1,1),.sidedef=&side,.linedef=&line,.frontsector=&front,.backsector=solid?NULL:&behind};
+    the_seg=(seg_t){.v1={{va.x>>16,va.y>>16}},.v2={{vb.x>>16,vb.y>>16}},.length=hypot((vb.x-va.x)/65536.,(vb.y-va.y)/65536.),.offset_units=range(0,500),.axis_light=range(-1,1),.line_flags=line.flags,.sidedef=&side,.linedef=&line,.frontsector=&front,.backsector=solid?NULL:&behind};
     subsector=(subsector_t){&front,1,0};
     remember();
     drawseg_t *const before=ds_p;
     validcount++;
     fd_face_none();
-    R_Subsector(0);
+    R_RenderBSPNode(-1);          // the only subsector
     room_light=(front.lightlevel>>LIGHTSEGSHIFT)+the_seg.axis_light;
     room_light=room_light<0?0:room_light>=LIGHTLEVELS?LIGHTLEVELS-1:room_light;
     // R_StoreWallRange left the ranges in the records. Repeat Doom's columns.

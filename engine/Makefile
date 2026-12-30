@@ -146,7 +146,7 @@ $(BUILD_DIR)/src/fdscene.o: CFLAGS += -O3 -DFD_RENDER_FAST
 
 # The R4300's instruction cache is shared by traversal and draw setup.
 # Limit cloning and unrolling in functions carrying several hot branches.
-$(BUILD_DIR)/$(DOOM_DIR)/r_segs.o $(BUILD_DIR)/$(DOOM_DIR)/r_bsp.o $(BUILD_DIR)/src/fdwall.o: CFLAGS += -Os
+$(BUILD_DIR)/$(DOOM_DIR)/r_segs.o $(BUILD_DIR)/$(DOOM_DIR)/r_bsp.o $(BUILD_DIR)/src/fdwall.o: CFLAGS += -O2 -fno-unroll-loops
 
 # Bound instruction-cache occupancy in the foreground pass.
 $(BUILD_DIR)/$(DOOM_DIR)/r_things.o: CFLAGS += -O2 -fno-unroll-loops

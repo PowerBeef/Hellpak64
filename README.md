@@ -58,7 +58,7 @@
 
 And also: over 100 pieces of music, checkpoints for every campaign, an automap, brightness and safe-area settings for old TVs, and auto run.
 
-<sub>* In ares, set to the timing that was measured on real consoles. See [how fast it runs](docs/PERFORMANCE.md).</sub>
+<sub>* On average, in fights that a bot played in ares, set to the timing that was measured on real consoles. The heaviest arenas are slower. See [how fast it runs](docs/PERFORMANCE.md).</sub>
 
 ## 🎮 Controls
 

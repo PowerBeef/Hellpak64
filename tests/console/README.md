@@ -29,13 +29,15 @@ PICTURE is the check to look at first. The RDP draws one view while the CPU work
 
 | Files | Content |
 | --- | --- |
-| `0.19-ares.csv`, `0.19-gopher64.csv` | This version, one run each |
-| `0.18-*.csv`, `0.17-*.csv`, `0.16-*.csv`, `0.15-*.csv`, `0.14-*.csv`, `0.13-*.csv`, `0.12-*.csv` | Earlier versions, one run each |
-| `maps-0.19.csv` | All 100 maps with 48 pictures each in ares, compared with 0.18. All 4,800 game states agree. [sweep/](../sweep/README.md) repeats this. |
+| `0.20-ares.csv`, `0.20-gopher64.csv` | This version, one run each |
+| `0.19-*.csv`, `0.18-*.csv`, `0.17-*.csv`, `0.16-*.csv`, `0.15-*.csv`, `0.14-*.csv`, `0.13-*.csv`, `0.12-*.csv` | Earlier versions, one run each |
+| `maps-0.20.csv` | All 100 maps with 48 pictures each in ares, compared with 0.19. All 4,800 game states agree. [sweep/](../sweep/README.md) repeats this. |
 | `0.11-all-sound-*.csv` | 0.11 with the timing of later tests, which count the sound that is mixed between two pictures |
-| `0.11-*.csv`, `0.10.1-*.csv`, `0.10-*.csv`, `maps-0.18.csv`, `maps-0.17.csv`, `maps-0.16.csv`, `maps-0.15.csv`, `maps-0.14.csv`, `maps-0.13.csv`, `maps-0.12.csv`, `maps-0.11.csv`, `maps.csv` | Earlier versions. `0.11-plain-liquids-ares.csv` was built with `-DFD_NO_RIPPLE` and equals 0.10.1. |
+| `0.11-*.csv`, `0.10.1-*.csv`, `0.10-*.csv`, `maps-0.19.csv`, `maps-0.18.csv`, `maps-0.17.csv`, `maps-0.16.csv`, `maps-0.15.csv`, `maps-0.14.csv`, `maps-0.13.csv`, `maps-0.12.csv`, `maps-0.11.csv`, `maps.csv` | Earlier versions. `0.11-plain-liquids-ares.csv` was built with `-DFD_NO_RIPPLE` and equals 0.10.1. |
 
 The files list game step, drawing, waiting for the RDP within it, and the time that the RDP needs after it. Up to `maps-0.14.csv` the time of a picture is the sum of all. In `maps-0.15.csv` and `maps-0.16.csv` it is the drawing and the longer of game step and RDP, which overlapped in play. From 0.17 on it is game step and drawing, because the RDP can finish a picture while the CPU already works on the next.
+
+The pictures of 0.20 are those of 0.19 with four players. With one, 450 of 576 differ slightly, because muzzle flashes and the haze of a room depend on the distance of the walls, and 0.19 mixed up the columns there. In 24 pictures that were compared pixel by pixel, the mean difference is 0.5 of 255.
 
 The pictures of 0.19 differ from 0.18 with one player, whose columns are one pixel wide now instead of two, and wherever a fire, a shot, a puff of smoke, a shadow or a lamp is in view. The slow versions below agree with plain C again, for both widths of a column, and `checksprite.py` knows see-through sprites and the discs on the floor.
 

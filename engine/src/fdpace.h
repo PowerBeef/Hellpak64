@@ -11,7 +11,6 @@ void fd_pace_init(void);
 // step last. With hold, first wait for as long as the picture can still make its
 // refresh.
 int fd_pace_next(int last,int hold);
-void fd_pace_step(uint32_t ticks);   // how long one game step has taken
 void fd_pace_start(void);            // the steps are done, drawing begins
 // Game time in 256ths of a step at the moment when a picture appears whose
 // drawing begins now
@@ -19,6 +18,8 @@ int64_t fd_pace_clock(void);
 // The time from the start of drawing to the screen varies with the refresh.
 // This much older input makes up for it, so that all pictures lag the same.
 uint32_t fd_pace_delay(void);
+// The newest pictures: what the CPU took to draw them, all together
+uint32_t fd_pace_drawn(int pictures);
 void fd_pace_view(void);             // once per picture, after fd_pace_clock
 void fd_pace_blocked(uint32_t ticks);           // spent waiting for a free buffer
 void fd_pace_output(void);           // the RDP has all of the picture

@@ -36,6 +36,14 @@ python3 -B tests/sweep/run.py maps "$out/maps-gopher64" gopher64
 python3 -B tests/sweep/check.py --same "$out"/maps{,-gopher64}/run.log
 python3 -B tests/sweep/run.py views "$out/views"
 
+say Views that take turns look as if they were drawn at once
+for n in 4 3 2; do python3 -B tests/fights/run.py turns "$out/turns$n" $n; done
+
+say Fights
+python3 -B tests/fights/run.py fights "$out/fights"
+python3 -B tests/fights/run.py live "$out/arenas" 4 4
+python3 -B tests/fights/run.py live "$out/campaign" 1 9
+
 say Saving, resuming and options
 make -C engine >/dev/null 2>&1
 python3 -B tests/campaign/check.py engine/F64.z64 engine/build/F64.elf "$out/campaign"

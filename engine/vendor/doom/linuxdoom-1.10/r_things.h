@@ -50,6 +50,7 @@ extern fixed_t		pspriteiscale;
 void R_SortVisSprites (void);
 
 void R_AddSprites (sector_t* sec);
+void R_ProjectThings (sector_t* sec);
 void R_AddPSprites (void);
 void R_DrawSprites (void);
 void R_InitSprites (char** namelist);

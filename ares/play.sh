@@ -6,7 +6,7 @@ rom="${ROM:?Set ROM to the release cartridge image}"
 folder=$1
 mkdir -p "$folder"
 if [[ -n "${RECORD:-}" ]]; then export RAW="$folder/raw.bgra" PCM="$folder/audio.s16"; fi
-timeout "${TIMEOUT:-600}" ./runner "$rom" "$@" > "$folder/run.log" 2>&1 || { tail -10 "$folder/run.log";exit 1; }
+timeout --foreground "${TIMEOUT:-600}" ./runner "$rom" "$@" > "$folder/run.log" 2>&1 || { tail -10 "$folder/run.log";exit 1; }
 tail -6 "$folder/run.log"
 if [[ -n "${RECORD:-}" ]];then
  rate=60
