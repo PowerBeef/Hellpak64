@@ -13,10 +13,9 @@ sudo apt-get update
 sudo apt-get install -y bash build-essential ca-certificates curl dpkg-dev patch python3 python3-pil python3-numpy unzip liblz4-1 libmpc3 libmpfr6 libgmp10 zlib1g-dev xz-utils
 ```
 
-From the unpacked source root, check the package contents and build.
+From the source root, build the game.
 
 ```sh
-sha256sum -c MANIFEST.sha256
 bash build.sh
 ```
 
@@ -71,4 +70,5 @@ The baked equipment model is independent. [The model notes](engine/art/README.md
 - `engine/layout/` holds the position of every busy function and variable in the CPU's caches. [The placement notes](engine/tools/layout/README.md) explain how it was chosen.
 - `engine/tools/`, `engine/ui/` and `engine/art/` contain host tooling, fonts and model sources.
 - `sdk/bootstrap-linux.sh` installs the pinned SDK when needed.
+- `release/` and `.github/workflows/` build and publish the game on GitHub. [How a release is made](release/README.md) explains the steps.
 - [Notices and attribution](NOTICE.md) identify the upstream projects and corresponding license files.

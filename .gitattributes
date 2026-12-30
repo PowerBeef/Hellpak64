@@ -1,2 +1,2 @@
-# Every file is checked byte for byte, see MANIFEST.sha256
+# Keep every file byte for byte: the tests compare digests
 * -text

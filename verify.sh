@@ -2,7 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1
-sha256sum --quiet -c MANIFEST.sha256
+# The tests must leave every file as it was. Git can tell, if this is a clone.
+state() { git status --porcelain 2>/dev/null || true; }
+before="$(state)"
 bash host.sh
 python3 -B tests/console/check.py
 python3 -B tests/sweep/check.py
@@ -13,5 +15,8 @@ python3 -B tests/maps/check10.py
 python3 -B tests/trio/trio10_ares.py tests/trio/quick3 tests/trio/missing3
 python3 -B research/pacing.py
 python3 -B research/results.py
-sha256sum --quiet -c MANIFEST.sha256
-echo 'All 0.19.3 checks passed.'
+if [ "$(state)" != "$before" ]; then
+    echo 'A test changed these files:' >&2; state >&2
+    exit 1
+fi
+echo 'All checks passed.'

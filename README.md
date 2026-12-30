@@ -148,10 +148,10 @@ You need Linux. The script fetches the tools, builds the game and prints its SHA
 ```sh
 bash build.sh              # from the prepared data
 bash build.sh --from-wads  # from the original Freedoom files
-bash verify.sh             # checks all files, tests and results
+bash verify.sh             # runs the tests and checks their results
 ```
 
-[BUILD.md](BUILD.md) lists what to install, and [tests/README.md](tests/README.md) explains the tests.
+[BUILD.md](BUILD.md) lists what to install, and [tests/README.md](tests/README.md) explains the tests. GitHub [builds and checks](https://github.com/PowerBeef/Hellpak64/actions/workflows/build.yml) every change, too, and [makes the releases](release/README.md).
 
 | Folder | What's in it |
 | --- | --- |
@@ -159,6 +159,7 @@ bash verify.sh             # checks all files, tests and results
 | [`tests/`](tests) | Tests and their results |
 | [`research/`](research) | Notes and records of every version |
 | [`ares/`](ares), [`gopher64/`](gopher64) | Tools to test in both emulators |
+| [`release/`](release) | How a release is made |
 
 ## 📜 Credits and license
 

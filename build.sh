@@ -32,7 +32,13 @@ if [ "${1:-}" = "--from-wads" ]; then
         bash tools/build-music.sh "$work"/freedoom-0.13.0/freedoom{1,2}.wad "$work"/freedm-0.13.0/freedm.wad
     )
 fi
+if [ "${1:-}" != "--from-wads" ]; then
+    # A fresh copy can give the prepared data older dates than the programs that
+    # made it. Without this, make would make the data again.
+    touch engine/filesystem/cart/{render.fdi,flats.fdm,walls.fdw,sprites.fds,sounds.fda}
+fi
+version="$(sed -n 's/^#define FD_VERSION "\(.*\)"$/\1/p' engine/src/fdversion.h)"
 make -C engine clean
 make -C engine -j"${JOBS:-4}"
-cp engine/F64.z64 Hellpak64-0.19.3.z64
-sha256sum Hellpak64-0.19.3.z64
+cp engine/F64.z64 "Hellpak64-$version.z64"
+sha256sum "Hellpak64-$version.z64"
